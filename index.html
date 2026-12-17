@@ -27,6 +27,22 @@ input::placeholder{text-transform:none;color:var(--mute)}
 .btnrow .primary{flex:1;margin:0}
 .btnrow .ghost{flex:none;padding:0 18px;white-space:nowrap}
 .num{font-variant-numeric:tabular-nums}
+@media (min-width:900px){
+main{max-width:1180px;padding:24px 32px 40px;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);column-gap:40px;align-items:start}
+main>header,main>#cloud,main>#setup{grid-column:1/-1}
+#run{grid-column:1}
+#resBox{grid-column:2;position:sticky;top:16px;max-height:calc(100vh - 32px);overflow:auto}
+#resBox .res{margin-top:14px}
+#newBtn{max-width:360px}
+#f,#cfg{max-width:640px}
+.hist ul{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:40px}
+.cars{grid-template-columns:repeat(3,minmax(0,1fr))}
+.kb{display:inline-flex!important}
+.tip .kbt{display:inline}
+}
+@media (min-width:1400px){.hist ul{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.kb{display:none;float:right;min-width:24px;height:24px;align-items:center;justify-content:center;border:1.5px solid currentColor;border-radius:4px;font-size:13px;font-weight:700;opacity:.55}
+.tip .kbt{display:none}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -134,7 +150,7 @@ input{width:100%;font-size:18px;padding:14px;border:2px solid var(--ink);border-
     <div class="s num" id="nS">0,0 s</div>
   </div>
   <div class="cars" id="cars"></div>
-  <p class="tip">Toque no carro que entrou: fecha o tempo do anterior e já começa o novo.</p>
+  <p class="tip">Toque no carro que entrou: fecha o tempo do anterior e já começa o novo.<span class="kbt"> No teclado: teclas 1 a 5 escolhem o carro.</span></p>
   <div class="acts">
     <button class="stop" id="stop" type="button">Parar (sem novo carro)</button>
     <a class="wa btn" id="wa" href="#" target="_blank" rel="noopener">Enviar no WhatsApp</a>
@@ -304,7 +320,7 @@ function render(){
   const S=stats(p);
   $('cars').innerHTML=CARS.map((c,i)=>{
     const s=S[i];const on=p.run&&p.run.car===i;
-    return '<button type="button" data-car="'+i+'" class="'+(on?'run':'')+'"><span><b>'+esc(c.n)+'</b><br><i>'+esc(c.c)+'</i></span><em class="num">'+(s.n?s.n+'× · média '+f(s.avg,1):'—')+'</em></button>';
+    return '<button type="button" data-car="'+i+'" class="'+(on?'run':'')+'"><span><span class="kb" aria-hidden="true">'+(i+1)+'</span><b>'+esc(c.n)+'</b><br><i>'+esc(c.c)+'</i></span><em class="num">'+(s.n?s.n+'× · média '+f(s.avg,1):'—')+'</em></button>';
   }).join('');
   $('now').classList.toggle('on',!!p.run);
   $('nCar').textContent=p.run?carOf(p.run.car).n+' ('+carOf(p.run.car).c+')':'Toque em um carro para começar';
@@ -352,6 +368,7 @@ $('f').addEventListener('submit',async e=>{
 $('newBtn').addEventListener('click',()=>{$('f').hidden=false;renderSetup();$('uet').value||$('uet').focus()});
 $('fCancel').addEventListener('click',()=>{$('f').hidden=true;renderSetup()});
 $('hist').addEventListener('click',e=>{const b=e.target.closest('[data-open]');if(b){st.cur=b.dataset.open;saveLocal();render()}});
+document.addEventListener('keydown',e=>{if($('run').hidden||e.ctrlKey||e.metaKey||e.altKey||/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName))return;const k=+e.key;if(k>=1&&k<=CARS.length){e.preventDefault();tapCar(k-1)}});
 $('cars').addEventListener('click',e=>{const b=e.target.closest('[data-car]');if(b)tapCar(+b.dataset.car)});
 $('stop').addEventListener('click',()=>{const p=P();if(!p||!p.run)return;closeRun(p,Date.now());save();render();msg('Parado.')});
 $('back').addEventListener('click',()=>{$('ef').hidden=true;st.cur=null;saveLocal();render()});
