@@ -8,7 +8,7 @@ const CHAVE = 'TROQUE-ESTA-CHAVE'; // a chave real fica só no Apps Script
 const CARROS = [['Duster','XJD'],['Kardian','XJF'],['Geely EX5','XG40A'],['Kwid','XBB'],['Boreal','X1312']];
 const CAB_POSTOS = ['id','UET','Posto','Operador','Cronoanalista','Criado em','Atualizado em','Ciclos','dados (não editar)'];
 const COL_DADOS = CAB_POSTOS.length; // última coluna
-const CAB_CICLOS = ['posto_id','UET','Posto','Operador','Cronoanalista','Nº','Carro','Código','Início','cmin','segundos'];
+const CAB_CICLOS = ['posto_id','UET','Posto','Operador','Cronoanalista','Nº','Carro','Código','Início','Turno','cmin','segundos'];
 const COL_INICIO = CAB_CICLOS.indexOf('Início') + 1;
 
 function aba(nome, cab) {
@@ -20,6 +20,35 @@ function aba(nome, cab) {
     s.setFrozenRows(1);
   }
   return s;
+}
+
+// --- Turnos: lidos da aba "Turnos" (Turno | Início | Fim), editável na planilha
+function turnos() {
+  const ss = SpreadsheetApp.getActive();
+  let s = ss.getSheetByName('Turnos');
+  if (!s) {
+    s = ss.insertSheet('Turnos');
+    s.getRange(1, 1, 4, 3).setValues([['Turno', 'Início', 'Fim'], ['1T', "'05:40", "'14:20"], ['2T', "'14:20", "'22:52"], ['3T', "'22:52", "'05:40"]]);
+  }
+  const n = s.getLastRow() - 1;
+  if (n < 1) return [];
+  return s.getRange(2, 1, n, 3).getDisplayValues().filter(r => r[0])
+    .map(r => ({ t: r[0], a: minutos(r[1]), b: minutos(r[2]) }));
+}
+function minutos(x) {
+  const m = String(x).match(/(\d{1,2}):(\d{2})/);
+  return m ? Number(m[1]) * 60 + Number(m[2]) : null;
+}
+// Turno pelo horário de início do ciclo (horário de Brasília). Início inclusivo, fim exclusivo.
+function turnoDe(ms, T) {
+  const h = Utilities.formatDate(new Date(ms), 'America/Sao_Paulo', 'HH:mm:ss').split(':').map(Number);
+  const t = h[0] * 60 + h[1] + h[2] / 60;
+  for (const x of T) {
+    if (x.a == null || x.b == null) continue;
+    const dentro = x.a < x.b ? (t >= x.a && t < x.b) : (t >= x.a || t < x.b);
+    if (dentro) return x.t;
+  }
+  return '';
 }
 
 function resposta(obj) {
@@ -99,10 +128,11 @@ function salvar(p) {
     const nc = sc.getLastRow() - 1;
     let resto = [];
     if (nc > 0) resto = sc.getRange(2, 1, nc, CAB_CICLOS.length).getValues().filter(r => String(r[0]) !== String(p.id));
+    const T = turnos();
     const novos = (p.recs || []).map((r, k) => {
       const c = CARROS[r.car] || ['?', ''];
       return [String(p.id), p.uet || '', p.name || '', p.oper || '', p.crono || '', k + 1, c[0], c[1],
-              new Date(r.start), Math.round(r.ms / 60) / 10, Math.round(r.ms / 100) / 10];
+              new Date(r.start), turnoDe(r.start, T), Math.round(r.ms / 60) / 10, Math.round(r.ms / 100) / 10];
     });
     const tudo = resto.concat(novos);
     if (nc > 0) sc.getRange(2, 1, nc, CAB_CICLOS.length).clearContent();
@@ -115,6 +145,11 @@ function salvar(p) {
   } finally {
     trava.releaseLock();
   }
+}
+
+// Recalcula a aba Ciclos inteira a partir dos postos (use se mudar os horários dos turnos)
+function reprocessar() {
+  listar().forEach(p => salvar(p));
 }
 
 // Rode esta função uma vez pelo editor para criar as abas e autorizar o script
