@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Cronômetro">
+<title>Cronômetro de centiminutos</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e0e0e);--ink:light-dark(#0e0e0e,#f4f4f4);--mute:light-dark(#6b6b6b,#9a9a9a);--line:light-dark(#e3e3e3,#2a2a2a);--soft:light-dark(#f3f3f3,#1a1a1a);--red:#e4002b;--green:#1a8f3c}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);-webkit-tap-highlight-color:transparent}
+main{max-width:640px;margin:0 auto;padding:16px}
+button,input,a.btn{font:inherit;touch-action:manipulation}
+button{cursor:pointer}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+[hidden]{display:none!important}
+.num{font-variant-numeric:tabular-nums}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<style>
+header{border-top:6px solid var(--ink);padding-top:10px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+h1{margin:0;font-size:18px;font-weight:800;font-stretch:112%}
+header span{color:var(--mute);font-size:13px}
+h2{font-size:clamp(30px,9vw,44px);line-height:1.05;font-weight:800;font-stretch:112%;margin:22px 0 14px}
+label{display:block;font-size:14px;color:var(--mute);margin:14px 0 6px}
+input{width:100%;font-size:18px;padding:14px;border:2px solid var(--ink);border-radius:4px;background:var(--bg);color:var(--ink)}
+.primary{width:100%;min-height:64px;border:0;background:var(--red);color:#fff;font-size:20px;font-weight:700;border-radius:4px;margin-top:18px}
+.hist h3{font-size:15px;margin:28px 0 6px;border-top:1px solid var(--line);padding-top:12px}
+.hist ul{list-style:none;margin:14px 0 0;padding:0;border-top:1px solid var(--line)}
+.hist li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.hist li span{color:var(--mute);font-size:14px}
+.ghost{min-height:44px;padding:0 14px;background:none;border:1.5px solid var(--line);color:var(--ink);border-radius:4px;font-size:15px}
+</style>
+<header><h1>Cronoanálise · cmin</h1><span>1 cmin = 0,6 s</span></header>
+<div id="cloud" style="font-size:13px;color:var(--mute);margin-top:4px">…</div>
+
+<section id="setup">
+  <h2>Postos medidos</h2>
+  <button class="primary" id="newBtn" type="button" style="margin-top:0">+ Nova medição</button>
+  <form id="f" hidden>
+    <label for="uet">UET</label>
+    <input id="uet" autocomplete="off" placeholder="Ex.: PK1" required style="text-transform:uppercase">
+    <label for="posto">Nome do posto</label>
+    <input id="posto" autocomplete="off" placeholder="Ex.: Mecânica 1 – Posto 12" required>
+    <label for="oper">Operador (opcional)</label>
+    <input id="oper" autocomplete="off" placeholder="Nome do operador">
+    <label for="crono">Cronoanalista (quem está medindo)</label>
+    <input id="crono" autocomplete="name" placeholder="Seu nome" required>
+    <div style="display:flex;gap:10px;margin-top:18px"><button class="primary" type="submit" style="margin:0">Iniciar medição do posto</button><button class="ghost" id="fCancel" type="button" style="min-height:64px">Cancelar</button></div>
+  </form>
+  <div class="hist" id="hist"></div>
+  <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:24px">
+    <button class="ghost" id="cfgBtn" type="button">Configurar planilha</button>
+    <button class="ghost" id="bkBtn" type="button">Baixar backup</button>
+    <label class="ghost" style="display:inline-flex;align-items:center;margin:0;color:var(--ink);font-size:15px;cursor:pointer">Restaurar backup<input id="bkIn" type="file" accept=".json,application/json" hidden></label>
+  </div>
+  <form id="cfg" hidden style="margin-top:14px;padding:14px;background:var(--soft);border-radius:6px">
+    <label for="cUrl" style="margin-top:0">Endereço do script (termina em /exec)</label>
+    <input id="cUrl" autocomplete="off" inputmode="url" placeholder="https://script.google.com/macros/s/.../exec">
+    <label for="cKey">Chave</label>
+    <input id="cKey" autocomplete="off" placeholder="A mesma do Codigo.gs">
+    <div style="display:flex;gap:10px;margin-top:14px"><button class="primary" type="submit" style="margin:0;min-height:52px;font-size:17px">Salvar e testar</button><button class="ghost" id="cCancel" type="button" style="min-height:52px">Fechar</button></div>
+  </form>
+  <p id="hmsg" style="font-size:13px;color:var(--mute);min-height:20px"></p>
+</section>
+
+<style>
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-top:14px}
+.top h2{margin:0;font-size:clamp(24px,7vw,34px)}
+.top p{margin:2px 0 0;color:var(--mute);font-size:14px}
+.now{margin:14px 0 12px;padding:16px;background:var(--soft);border-left:6px solid var(--mute);border-radius:4px}
+.now.on{border-left-color:var(--red)}
+.now .lbl{font-size:14px;color:var(--mute)}
+.now .car{font-size:20px;font-weight:700}
+.now .t{font-size:clamp(56px,20vw,104px);font-weight:800;font-stretch:112%;line-height:1}
+.now .t small{font-size:.3em;color:var(--red);margin-left:.15em}
+.now .s{color:var(--mute);font-size:14px}
+.cars{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.cars button{min-height:96px;text-align:left;padding:12px;border:2px solid var(--ink);background:var(--bg);color:var(--ink);border-radius:6px;display:flex;flex-direction:column;justify-content:space-between}
+.cars button b{font-size:20px;font-weight:800;font-stretch:108%;line-height:1.1}
+.cars button i{font-style:normal;font-size:13px;color:var(--mute)}
+.cars button em{font-style:normal;font-size:14px}
+.cars button.run{background:var(--red);border-color:var(--red);color:#fff}
+.cars button.run i,.cars button.run em{color:#fff}
+.cars button:active{transform:scale(.98)}
+.tip{font-size:13px;color:var(--mute);margin:8px 0 0}
+.acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.acts>*{flex:1 1 140px;min-height:52px;display:flex;align-items:center;justify-content:center;border-radius:4px;font-size:16px;font-weight:700;text-decoration:none;border:0}
+.stop{background:var(--ink);color:var(--bg)}
+.wa{background:#25d366;color:#06301a}
+.copy{background:none;border:1.5px solid var(--line)!important;color:var(--ink)}
+.end{background:none;border:1.5px solid var(--line)!important;color:var(--red)}
+#msg{min-height:20px;font-size:13px;color:var(--mute);margin-top:6px}
+</style>
+<section id="run" hidden>
+  <div class="top">
+    <div><h2 id="pName"></h2><p id="pSub"></p></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end"><button class="ghost" id="edit" type="button">Editar</button><button class="ghost" id="back" type="button">Postos</button></div>
+  </div>
+  <form id="ef" hidden style="margin-top:10px;padding:14px;background:var(--soft);border-radius:6px">
+    <label for="eUet" style="margin-top:0">UET</label>
+    <input id="eUet" autocomplete="off" required style="text-transform:uppercase">
+    <label for="ePosto">Nome do posto</label>
+    <input id="ePosto" autocomplete="off" required>
+    <label for="eOper">Operador</label>
+    <input id="eOper" autocomplete="off">
+    <label for="eCrono">Cronoanalista</label>
+    <input id="eCrono" autocomplete="off" required>
+    <div style="display:flex;gap:10px;margin-top:14px"><button class="primary" type="submit" style="margin:0;min-height:52px;font-size:17px">Salvar</button><button class="ghost" id="eCancel" type="button" style="min-height:52px">Cancelar</button></div>
+  </form>
+  <div class="now" id="now">
+    <div class="lbl">Medindo agora</div>
+    <div class="car" id="nCar">Toque em um carro para começar</div>
+    <div class="t num" id="nT">0<small>cmin</small></div>
+    <div class="s num" id="nS">0,0 s</div>
+  </div>
+  <div class="cars" id="cars"></div>
+  <p class="tip">Toque no carro que entrou: fecha o tempo do anterior e já começa o novo.</p>
+  <div class="acts">
+    <button class="stop" id="stop" type="button">Parar (sem novo carro)</button>
+    <a class="wa btn" id="wa" href="#" target="_blank" rel="noopener">Enviar no WhatsApp</a>
+    <button class="copy" id="copy" type="button">Copiar resumo</button>
+    <button class="end" id="end" type="button">Encerrar posto</button>
+  </div>
+  <div id="msg"></div>
+</section>
+
+<style>
+.res{margin-top:22px;border-top:6px solid var(--ink)}
+.res h3{font-size:15px;margin:10px 0}
+table{width:100%;border-collapse:collapse}
+th{text-align:right;font-size:13px;color:var(--mute);font-weight:400;padding:6px 0;border-bottom:1px solid var(--line)}
+th:first-child,td:first-child{text-align:left}
+td{text-align:right;padding:9px 0;border-bottom:1px solid var(--line);font-size:16px}
+td.p{font-weight:700}
+.del{min-width:44px;min-height:40px;background:none;border:0;color:var(--mute);font-size:20px}
+.empty{color:var(--mute);padding:12px 0;font-size:15px}
+</style>
+<section id="resBox" hidden>
+  <div class="res">
+    <h3>Resumo por carro</h3>
+    <table><thead><tr><th>Carro</th><th>Ciclos</th><th>Média</th><th>Mín.</th><th>Máx.</th></tr></thead><tbody id="sum"></tbody></table>
+    <h3 style="margin-top:22px">Ciclos medidos</h3>
+    <table><thead><tr><th>Nº · Carro</th><th>Hora</th><th>cmin</th><th></th></tr></thead><tbody id="log"></tbody></table>
+    <div class="empty" id="empty">Nenhum ciclo fechado ainda.</div>
+  </div>
+</section>
+</main>
+
+<script>
+{
+const CARS=[
+ {n:'Duster',c:'XJD'},{n:'Kardian',c:'XJF'},{n:'Geely EX5',c:'XG40A'},{n:'Kwid',c:'XBB'},{n:'Boreal',c:'X1312'}
+];
+const $=id=>document.getElementById(id);
+const KEY='cmin-postos-v1';
+let st={postos:[],cur:null};
+try{const v=JSON.parse(localStorage.getItem(KEY));if(v&&Array.isArray(v.postos))st=v}catch(e){}
+const saveLocal=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
+const GAS=(typeof google!=='undefined'&&google.script&&google.script.run)?google.script.run:null;
+const GKEY=<?!= JSON.stringify(chave) ?>;
+const gcall=(fn,...a)=>new Promise((res,rej)=>GAS.withSuccessHandler(res).withFailureHandler(rej)[fn](...a));
+async function apiSave(p){if(GAS)return gcall('apiSalvar',cfg.key,JSON.stringify(p));const r=await fetch(cfg.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({key:cfg.key,posto:p})});return r.json()}
+async function apiList(){if(GAS)return gcall('apiListar',cfg.key);const r=await fetch(cfg.url+'?key='+encodeURIComponent(cfg.key));return r.json()}
+let cfg={url:'',key:''};
+try{cfg=Object.assign(cfg,JSON.parse(localStorage.getItem('cmin-cfg'))||{})}catch(e){}
+if(GAS)cfg={url:'gas',key:GKEY};
+let pend=[];try{pend=JSON.parse(localStorage.getItem('cmin-pend'))||[]}catch(e){}
+const savePend=()=>{try{localStorage.setItem('cmin-pend',JSON.stringify(pend))}catch(e){}};
+let busy=false,retryT=null;
+function cloud(k){
+  const el=document.getElementById('cloud');
+  const n=pend.length;
+  el.textContent=!cfg.url?'⚠ Planilha não configurada — salvando só neste aparelho':
+    k==='err'?'⚠ Sem conexão com a planilha — '+n+' posto(s) aguardando envio':
+    k==='key'?'⚠ Chave errada — confira em Configurar planilha':
+    n?'⏳ Enviando para a planilha…':'✓ Salvo na planilha';
+  el.style.color=(!cfg.url||k==='err'||k==='key')?'var(--red)':n?'var(--mute)':'var(--green)';
+}
+async function flush(){
+  if(!cfg.url||busy)return;
+  if(!pend.length){cloud('ok');return}
+  busy=true;cloud('ok');
+  try{
+    while(pend.length){
+      const id=pend[0];const p=st.postos.find(x=>x.id===id);
+      if(p){
+        const j=await apiSave(p);
+        if(!j.ok){busy=false;cloud(j.erro==='chave'?'key':'err');return}
+      }
+      if(pend[0]===id){pend.shift();savePend()}
+    }
+    busy=false;cloud('ok');
+  }catch(e){
+    busy=false;cloud('err');
+    clearTimeout(retryT);retryT=setTimeout(flush,15000);
+  }
+}
+function queue(id){if(!pend.includes(id))pend.push(id);else{pend=pend.filter(x=>x!==id);pend.push(id)}savePend();flush()}
+const save=(p=P())=>{if(p){p.u=Date.now();queue(p.id)}saveLocal()};
+async function pull(){
+  cloud();
+  if(!cfg.url)return;
+  try{
+    const j=await apiList();
+    if(!j.ok){cloud(j.erro==='chave'?'key':'err');return false}
+    const remote={};(j.postos||[]).forEach(v=>{if(v&&v.id)remote[v.id]=v});
+    let changed=false;
+    Object.values(remote).forEach(rp=>{
+      const i=st.postos.findIndex(x=>x.id===rp.id);
+      if(i<0){st.postos.push(rp);changed=true}
+      else if((rp.u||0)>(st.postos[i].u||0)&&!pend.includes(rp.id)){st.postos[i]=rp;changed=true}
+    });
+    st.postos.forEach(p=>{const rp=remote[p.id];if(!rp||(p.u||0)>(rp.u||0)){if(!pend.includes(p.id))pend.push(p.id)}});
+    savePend();
+    if(changed){st.postos.sort((a,b)=>a.created-b.created);saveLocal();render()}
+    flush();
+    return true;
+  }catch(e){cloud('err');return false}
+}
+window.addEventListener('online',flush);
+const P=()=>st.postos.find(p=>p.id===st.cur);
+const cm=ms=>ms/600;
+const f=(v,d)=>v.toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d});
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const hhmm=t=>new Date(t).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+const dmy=t=>new Date(t).toLocaleDateString('pt-BR');
+const carOf=i=>CARS[i]||{n:'?',c:''};
+const MIN_MS=1000;
+
+function msg(t){$('msg').textContent=t;clearTimeout(msg.t);msg.t=setTimeout(()=>$('msg').textContent='',2800)}
+
+function stats(p){
+  return CARS.map((c,i)=>{
+    const v=p.recs.filter(r=>r.car===i).map(r=>cm(r.ms));
+    return {i,c,n:v.length,avg:v.length?v.reduce((a,b)=>a+b,0)/v.length:0,mn:v.length?Math.min(...v):0,mx:v.length?Math.max(...v):0};
+  });
+}
+function summary(p){
+  const L=['*Cronoanálise – '+(p.uet?'UET '+p.uet+' · ':'')+p.name+'*'];
+  L.push(dmy(p.created)+(p.oper?' · Operador: '+p.oper:'')+(p.crono?' · Cronoanalista: '+p.crono:''));
+  L.push('');
+  stats(p).filter(s=>s.n).forEach(s=>{
+    L.push('*'+s.c.n+' ('+s.c.c+')* – '+s.n+' ciclo'+(s.n>1?'s':'')+' · média '+f(s.avg,1)+' cmin');
+    L.push('  '+p.recs.filter(r=>r.car===s.i).map(r=>f(cm(r.ms),1)).join(' | '));
+  });
+  if(!p.recs.length)L.push('(sem ciclos medidos)');
+  return L.join('\n');
+}
+
+function closeRun(p,t){
+  if(!p.run)return;
+  const ms=t-p.run.start;
+  if(ms>=MIN_MS)p.recs.push({car:p.run.car,start:p.run.start,ms});
+  p.run=null;
+}
+
+function tapCar(i){
+  const p=P();if(!p)return;
+  const t=Date.now();
+  if(p.run&&t-p.run.start<MIN_MS){p.run.car=i;save();render();msg('Carro corrigido para '+carOf(i).n+'.');return}
+  closeRun(p,t);
+  p.run={car:i,start:t};
+  save();render();
+  try{navigator.vibrate&&navigator.vibrate(40)}catch(e){}
+}
+
+function renderSetup(){
+  $('setup').hidden=false;$('run').hidden=true;$('resBox').hidden=true;
+  const list=st.postos.slice().reverse();
+  const noP=!st.postos.length;
+  if(noP)$('f').hidden=false;
+  $('newBtn').hidden=!$('f').hidden;
+  $('fCancel').hidden=noP;
+  $('hist').innerHTML=list.length?'<ul>'+list.map(p=>
+    '<li><div><b>'+(p.uet?esc(p.uet)+' · ':'')+esc(p.name)+'</b><br><span>'+dmy(p.created)+' · '+p.recs.length+' ciclos'+(p.oper?' · Op.: '+esc(p.oper):'')+(p.crono?' · por '+esc(p.crono):'')+'</span>'+(p.run?'<br><span style="color:var(--red);font-weight:700">● Medindo agora</span>':'')+'</div><button class="ghost" data-open="'+p.id+'" type="button">Abrir</button></li>').join('')+'</ul>':'<p class="empty">Nenhum posto medido ainda.</p>';
+}
+
+function render(){
+  const p=P();
+  if(!p){renderSetup();return}
+  $('setup').hidden=true;$('run').hidden=false;$('resBox').hidden=false;
+  $('pName').textContent=(p.uet?p.uet+' · ':'')+p.name;
+  $('pSub').textContent=dmy(p.created)+(p.oper?' · Op.: '+p.oper:'')+(p.crono?' · por '+p.crono:'')+' · '+p.recs.length+' ciclos';
+  const S=stats(p);
+  $('cars').innerHTML=CARS.map((c,i)=>{
+    const s=S[i];const on=p.run&&p.run.car===i;
+    return '<button type="button" data-car="'+i+'" class="'+(on?'run':'')+'"><span><b>'+esc(c.n)+'</b><br><i>'+esc(c.c)+'</i></span><em class="num">'+(s.n?s.n+'× · média '+f(s.avg,1):'—')+'</em></button>';
+  }).join('');
+  $('now').classList.toggle('on',!!p.run);
+  $('nCar').textContent=p.run?carOf(p.run.car).n+' ('+carOf(p.run.car).c+')':'Toque em um carro para começar';
+  $('stop').disabled=!p.run;$('stop').style.opacity=p.run?1:.35;
+  $('sum').innerHTML=S.filter(s=>s.n).map(s=>'<tr><td><b>'+esc(s.c.n)+'</b> <span style="color:var(--mute);font-size:13px">'+esc(s.c.c)+'</span></td><td class="num">'+s.n+'</td><td class="p num">'+f(s.avg,1)+'</td><td class="num">'+f(s.mn,1)+'</td><td class="num">'+f(s.mx,1)+'</td></tr>').join('')||'<tr><td colspan="5" style="color:var(--mute)">—</td></tr>';
+  $('log').innerHTML=p.recs.map((r,k)=>'<tr><td>'+(k+1)+' · '+esc(carOf(r.car).n)+'</td><td class="num">'+hhmm(r.start)+'</td><td class="p num">'+f(cm(r.ms),1)+'</td><td><button class="del" type="button" data-del="'+k+'" aria-label="Apagar ciclo '+(k+1)+'">×</button></td></tr>').reverse().join('');
+  $('empty').hidden=p.recs.length>0;
+  $('wa').href='https://wa.me/?text='+encodeURIComponent(summary(p));
+  tick();
+}
+
+function tick(){
+  const p=P();
+  if(!p||$('run').hidden)return;
+  const ms=p.run?Date.now()-p.run.start:0;
+  $('nT').innerHTML=Math.floor(cm(ms))+'<small>cmin</small>';
+  $('nS').textContent=f(ms/1000,1)+' s';
+  if(p.run)requestAnimationFrame(tick);
+}
+
+$('f').addEventListener('submit',e=>{
+  e.preventDefault();
+  const name=$('posto').value.trim();const uet=$('uet').value.trim().toUpperCase();const crono=$('crono').value.trim();if(!name||!uet||!crono)return;
+  try{localStorage.setItem('cmin-uet',uet);localStorage.setItem('cmin-crono',crono)}catch(e){}
+  const p={id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),uet,name,oper:$('oper').value.trim(),crono,created:Date.now(),recs:[],run:null};
+  st.postos.push(p);st.cur=p.id;save();
+  $('posto').value='';$('oper').value='';$('uet').value=uet;$('crono').value=crono;$('f').hidden=true;
+  render();
+});
+$('newBtn').addEventListener('click',()=>{$('f').hidden=false;renderSetup();$('uet').value||$('uet').focus()});
+$('fCancel').addEventListener('click',()=>{$('f').hidden=true;renderSetup()});
+$('hist').addEventListener('click',e=>{const b=e.target.closest('[data-open]');if(b){st.cur=b.dataset.open;saveLocal();render()}});
+$('cars').addEventListener('click',e=>{const b=e.target.closest('[data-car]');if(b)tapCar(+b.dataset.car)});
+$('stop').addEventListener('click',()=>{const p=P();if(!p||!p.run)return;closeRun(p,Date.now());save();render();msg('Parado.')});
+$('back').addEventListener('click',()=>{$('ef').hidden=true;st.cur=null;saveLocal();render()});
+$('edit').addEventListener('click',()=>{const p=P();if(!p)return;$('eUet').value=p.uet||'';$('ePosto').value=p.name;$('eOper').value=p.oper||'';$('eCrono').value=p.crono||'';$('ef').hidden=!$('ef').hidden;if(!$('ef').hidden)$('ePosto').focus()});
+$('eCancel').addEventListener('click',()=>{$('ef').hidden=true});
+$('ef').addEventListener('submit',e=>{e.preventDefault();const p=P();if(!p)return;const u=$('eUet').value.trim().toUpperCase(),n=$('ePosto').value.trim();if(!u||!n)return;p.uet=u;p.name=n;p.oper=$('eOper').value.trim();p.crono=$('eCrono').value.trim()||p.crono;save();$('ef').hidden=true;render();msg('Posto atualizado.')});
+$('log').addEventListener('click',e=>{
+  const b=e.target.closest('[data-del]');if(!b)return;
+  if(b.dataset.armed){const p=P();p.recs.splice(+b.dataset.del,1);save();render();msg('Ciclo apagado.');return}
+  b.dataset.armed=1;b.textContent='apagar?';b.style.color='var(--red)';b.style.fontSize='13px';
+  setTimeout(()=>{if(b.isConnected){delete b.dataset.armed;b.textContent='×';b.style.color='';b.style.fontSize=''}},2500);
+});
+$('copy').addEventListener('click',async()=>{
+  const p=P();if(!p)return;
+  try{await navigator.clipboard.writeText(summary(p));msg('Resumo copiado.')}catch(e){msg('Não foi possível copiar aqui.')}
+});
+let armedEnd=false;
+$('end').addEventListener('click',()=>{
+  const p=P();if(!p)return;
+  if(p.run&&!armedEnd){armedEnd=true;$('end').textContent='Toque de novo: fecha o ciclo atual';setTimeout(()=>{armedEnd=false;$('end').textContent='Encerrar posto'},2800);return}
+  armedEnd=false;$('end').textContent='Encerrar posto';
+  closeRun(p,Date.now());save(p);st.cur=null;saveLocal();render();
+});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){render();if(!$('setup').hidden)pull();else flush()}});
+const hmsg=t=>{$('hmsg').textContent=t;clearTimeout(hmsg.t);hmsg.t=setTimeout(()=>$('hmsg').textContent='',5000)};
+$('cfgBtn').addEventListener('click',()=>{$('cUrl').value=cfg.url;$('cKey').value=cfg.key;$('cfg').hidden=!$('cfg').hidden});
+$('cCancel').addEventListener('click',()=>{$('cfg').hidden=true});
+$('cfg').addEventListener('submit',async e=>{
+  e.preventDefault();
+  cfg={url:$('cUrl').value.trim(),key:$('cKey').value.trim()};
+  try{localStorage.setItem('cmin-cfg',JSON.stringify(cfg))}catch(err){}
+  hmsg('Testando…');
+  const ok=await pull();
+  hmsg(ok?'Planilha conectada.':'Não conectou. Confira o endereço e a chave.');
+  if(ok)$('cfg').hidden=true;
+});
+$('bkBtn').addEventListener('click',()=>{
+  const b=new Blob([JSON.stringify({app:'cmin',v:1,postos:st.postos},null,1)],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(b);
+  a.download='cronometro-backup-'+new Date().toLocaleDateString('pt-BR').split('/').reverse().join('-')+'.json';
+  document.body.appendChild(a);a.click();a.remove();
+});
+$('bkIn').addEventListener('change',async e=>{
+  const f=e.target.files[0];if(!f)return;
+  try{
+    const j=JSON.parse(await f.text());const list=Array.isArray(j)?j:j.postos;
+    if(!Array.isArray(list))throw 0;
+    let n=0;
+    list.forEach(rp=>{if(!rp||!rp.id||!Array.isArray(rp.recs))return;const i=st.postos.findIndex(x=>x.id===rp.id);
+      if(i<0){st.postos.push(rp);n++;queue(rp.id)}else if((rp.u||0)>(st.postos[i].u||0)){st.postos[i]=rp;n++;queue(rp.id)}});
+    st.postos.sort((a,b)=>a.created-b.created);saveLocal();render();hmsg(n+' posto(s) restaurado(s).');
+  }catch(err){hmsg('Arquivo de backup inválido.')}
+  e.target.value='';
+});
+try{$('uet').value=localStorage.getItem('cmin-uet')||'';$('crono').value=localStorage.getItem('cmin-crono')||''}catch(e){}
+st.cur=null;
+render();
+if(GAS){$('cfgBtn').hidden=true}
+pull();
+}
+</script>
+</body>
+</html>
