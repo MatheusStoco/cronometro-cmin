@@ -22,6 +22,10 @@ button,input,a.btn{font:inherit;touch-action:manipulation}
 button{cursor:pointer}
 button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--red);outline-offset:2px}
 [hidden]{display:none!important}
+input::placeholder{text-transform:none;color:var(--mute)}
+.btnrow{display:flex;gap:10px;align-items:stretch}
+.btnrow .primary{flex:1;margin:0}
+.btnrow .ghost{flex:none;padding:0 18px;white-space:nowrap}
 .num{font-variant-numeric:tabular-nums}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
@@ -57,7 +61,7 @@ input{width:100%;font-size:18px;padding:14px;border:2px solid var(--ink);border-
     <input id="oper" autocomplete="off" placeholder="Nome do operador">
     <label for="crono">Cronoanalista (quem está medindo)</label>
     <input id="crono" autocomplete="name" placeholder="Seu nome" required>
-    <div style="display:flex;gap:10px;margin-top:18px"><button class="primary" type="submit" style="margin:0">Iniciar medição do posto</button><button class="ghost" id="fCancel" type="button" style="min-height:64px">Cancelar</button></div>
+    <div class="btnrow" style="margin-top:18px"><button class="primary" type="submit">Iniciar medição</button><button class="ghost" id="fCancel" type="button">Cancelar</button></div>
   </form>
   <div class="hist" id="hist"></div>
   <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:24px">
@@ -70,7 +74,7 @@ input{width:100%;font-size:18px;padding:14px;border:2px solid var(--ink);border-
     <input id="cUrl" autocomplete="off" inputmode="url" placeholder="https://script.google.com/macros/s/.../exec">
     <label for="cKey">Chave</label>
     <input id="cKey" autocomplete="off" placeholder="A mesma do Codigo.gs">
-    <div style="display:flex;gap:10px;margin-top:14px"><button class="primary" type="submit" style="margin:0;min-height:52px;font-size:17px">Salvar e testar</button><button class="ghost" id="cCancel" type="button" style="min-height:52px">Fechar</button></div>
+    <div class="btnrow" style="margin-top:14px"><button class="primary" type="submit" style="min-height:52px;font-size:17px">Salvar e testar</button><button class="ghost" id="cCancel" type="button">Fechar</button></div>
   </form>
   <p id="hmsg" style="font-size:13px;color:var(--mute);min-height:20px"></p>
 </section>
@@ -117,7 +121,7 @@ input{width:100%;font-size:18px;padding:14px;border:2px solid var(--ink);border-
     <input id="eOper" autocomplete="off">
     <label for="eCrono">Cronoanalista</label>
     <input id="eCrono" autocomplete="off" required>
-    <div style="display:flex;gap:10px;margin-top:14px"><button class="primary" type="submit" style="margin:0;min-height:52px;font-size:17px">Salvar</button><button class="ghost" id="eCancel" type="button" style="min-height:52px">Cancelar</button></div>
+    <div class="btnrow" style="margin-top:14px"><button class="primary" type="submit" style="min-height:52px;font-size:17px">Salvar</button><button class="ghost" id="eCancel" type="button">Cancelar</button></div>
   </form>
   <div class="now" id="now">
     <div class="lbl">Medindo agora</div>
@@ -282,10 +286,7 @@ function tapCar(i){
 function renderSetup(){
   $('setup').hidden=false;$('run').hidden=true;$('resBox').hidden=true;
   const list=st.postos.slice().reverse();
-  const noP=!st.postos.length;
-  if(noP)$('f').hidden=false;
   $('newBtn').hidden=!$('f').hidden;
-  $('fCancel').hidden=noP;
   $('hist').innerHTML=list.length?'<ul>'+list.map(p=>
     '<li><div><b>'+(p.uet?esc(p.uet)+' · ':'')+esc(p.name)+'</b><br><span>'+dmy(p.created)+' · '+p.recs.length+' ciclos'+(p.oper?' · Op.: '+esc(p.oper):'')+(p.crono?' · por '+esc(p.crono):'')+'</span>'+(p.run?'<br><span style="color:var(--red);font-weight:700">● Medindo agora</span>':'')+'</div><button class="ghost" data-open="'+p.id+'" type="button">Abrir</button></li>').join('')+'</ul>':'<p class="empty">Nenhum posto medido ainda.</p>';
 }
