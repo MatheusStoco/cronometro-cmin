@@ -62,6 +62,10 @@ input{width:100%;font-size:18px;padding:14px;border:2px solid var(--ink);border-
     <label for="crono">Cronoanalista (quem está medindo)</label>
     <input id="crono" autocomplete="name" placeholder="Seu nome" required>
     <div class="btnrow" style="margin-top:18px"><button class="primary" type="submit">Iniciar medição</button><button class="ghost" id="fCancel" type="button">Cancelar</button></div>
+    <div id="dup" hidden style="margin-top:14px;padding:14px;border:2px solid var(--red);border-radius:6px">
+      <p id="dupTxt" style="margin:0 0 12px;font-size:15px"></p>
+      <div class="btnrow"><button class="primary" id="dupOpen" type="button" style="min-height:52px;font-size:17px">Abrir o existente</button><button class="ghost" id="dupNew" type="button">Criar outro</button></div>
+    </div>
   </form>
   <div class="hist" id="hist"></div>
   <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:24px">
@@ -321,9 +325,24 @@ function tick(){
   if(p.run)requestAnimationFrame(tick);
 }
 
-$('f').addEventListener('submit',e=>{
+const norm=t=>String(t||'').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ');
+let forceNew=false,dupId=null;
+$('f').addEventListener('input',()=>{$('dup').hidden=true;forceNew=false});
+$('dupOpen').addEventListener('click',()=>{if(!dupId)return;$('dup').hidden=true;$('f').hidden=true;st.cur=dupId;saveLocal();render()});
+$('dupNew').addEventListener('click',()=>{forceNew=true;$('dup').hidden=true;$('f').requestSubmit()});
+$('f').addEventListener('submit',async e=>{
   e.preventDefault();
   const name=$('posto').value.trim();const uet=$('uet').value.trim().toUpperCase();const crono=$('crono').value.trim();if(!name||!uet||!crono)return;
+  if(!forceNew){
+    if(cfg.url){try{await pull()}catch(err){}}
+    const ex=st.postos.filter(x=>norm(x.uet)===norm(uet)&&norm(x.name)===norm(name)).sort((a,b)=>b.created-a.created)[0];
+    if(ex){
+      dupId=ex.id;
+      $('dupTxt').textContent='Já existe o posto '+uet+' · '+ex.name+' (criado em '+dmy(ex.created)+(ex.crono?' por '+ex.crono:'')+', '+ex.recs.length+' ciclos). Quer continuar nele ou criar outro?';
+      $('dup').hidden=false;$('dup').scrollIntoView({block:'nearest'});return;
+    }
+  }
+  forceNew=false;
   try{localStorage.setItem('cmin-uet',uet);localStorage.setItem('cmin-crono',crono)}catch(e){}
   const p={id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),uet,name,oper:$('oper').value.trim(),crono,created:Date.now(),recs:[],run:null};
   st.postos.push(p);st.cur=p.id;save();
