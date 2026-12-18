@@ -129,7 +129,9 @@ input{width:100%;font-size:18px;padding:14px;border:2px solid var(--ink);border-
 .semop button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .tip{font-size:13px;color:var(--mute);margin:8px 0 0}
 .acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
-.acts>*{flex:1 1 140px;min-height:52px;display:flex;align-items:center;justify-content:center;border-radius:4px;font-size:16px;font-weight:700;text-decoration:none;border:0}
+.acts>*{flex:1 1 140px;min-height:52px;display:flex;align-items:center;justify-content:center;text-align:center;line-height:1.2;padding:8px 12px;border-radius:4px;font-size:16px;text-decoration:none;border:0}
+.acts>*,.acts>a.btn{font-weight:700}
+@media (min-width:900px){.acts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}}
 .stop{background:var(--ink);color:var(--bg)}
 .wa{background:#25d366;color:#06301a}
 .copy{background:none;border:1.5px solid var(--line)!important;color:var(--ink)}
