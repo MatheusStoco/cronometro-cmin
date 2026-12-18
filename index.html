@@ -118,6 +118,15 @@ input{width:100%;font-size:18px;padding:14px;border:2px solid var(--ink);border-
 .cars button.run{background:var(--red);border-color:var(--red);color:#fff}
 .cars button.run i,.cars button.run em{color:#fff}
 .cars button:active{transform:scale(.98)}
+.cars button.off{border-style:dashed;border-color:var(--line);color:var(--mute);cursor:default}
+.cars button.off b{text-decoration:line-through}
+.cars button.off em{color:var(--mute);font-weight:700}
+.cars button.off:active{transform:none}
+.semop{margin-top:14px;padding:12px;background:var(--soft);border-radius:6px}
+.semop p{margin:0 0 8px;font-size:14px;color:var(--mute)}
+.semop div{display:flex;flex-wrap:wrap;gap:8px}
+.semop button{min-height:40px;padding:0 12px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);border-radius:20px;font-size:14px}
+.semop button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .tip{font-size:13px;color:var(--mute);margin:8px 0 0}
 .acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
 .acts>*{flex:1 1 140px;min-height:52px;display:flex;align-items:center;justify-content:center;border-radius:4px;font-size:16px;font-weight:700;text-decoration:none;border:0}
@@ -151,6 +160,7 @@ input{width:100%;font-size:18px;padding:14px;border:2px solid var(--ink);border-
   </div>
   <div class="cars" id="cars"></div>
   <p class="tip">Toque no carro que entrou: fecha o tempo do anterior e já começa o novo.<span class="kbt"> No teclado: teclas 1 a 5 escolhem o carro.</span></p>
+  <div class="semop"><p>Carro sem operação neste posto? Toque para marcar ou desmarcar.</p><div id="semop"></div></div>
   <div class="acts">
     <button class="stop" id="stop" type="button">Parar (sem novo carro)</button>
     <a class="wa btn" id="wa" href="#" target="_blank" rel="noopener">Enviar no WhatsApp</a>
@@ -265,6 +275,8 @@ const hhmm=t=>new Date(t).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-d
 const dmy=t=>new Date(t).toLocaleDateString('pt-BR');
 const carOf=i=>CARS[i]||{n:'?',c:''};
 const MIN_MS=1000;
+const SEM='Sem operações nesse posto';
+const isOff=(p,i)=>!!(p&&Array.isArray(p.semOp)&&p.semOp.includes(i));
 
 function msg(t){$('msg').textContent=t;clearTimeout(msg.t);msg.t=setTimeout(()=>$('msg').textContent='',2800)}
 
@@ -282,7 +294,8 @@ function summary(p){
     L.push('*'+s.c.n+' ('+s.c.c+')* – '+s.n+' ciclo'+(s.n>1?'s':'')+' · média '+f(s.avg,1)+' cmin');
     L.push('  '+p.recs.filter(r=>r.car===s.i).map(r=>f(cm(r.ms),1)).join(' | '));
   });
-  if(!p.recs.length)L.push('(sem ciclos medidos)');
+  CARS.forEach((c,i)=>{if(isOff(p,i))L.push('*'+c.n+' ('+c.c+')* – '+SEM.toLowerCase())});
+  if(!p.recs.length&&!(p.semOp||[]).length)L.push('(sem ciclos medidos)');
   return L.join('\n');
 }
 
@@ -295,6 +308,7 @@ function closeRun(p,t){
 
 function tapCar(i){
   const p=P();if(!p)return;
+  if(isOff(p,i)){msg(carOf(i).n+': '+SEM.toLowerCase()+'. Desmarque abaixo para medir.');return}
   const t=Date.now();
   if(p.run&&t-p.run.start<MIN_MS){p.run.car=i;save();render();msg('Carro corrigido para '+carOf(i).n+'.');return}
   closeRun(p,t);
@@ -320,12 +334,14 @@ function render(){
   const S=stats(p);
   $('cars').innerHTML=CARS.map((c,i)=>{
     const s=S[i];const on=p.run&&p.run.car===i;
+    if(isOff(p,i))return '<button type="button" data-car="'+i+'" class="off" aria-disabled="true"><span><span class="kb" aria-hidden="true">'+(i+1)+'</span><b>'+esc(c.n)+'</b><br><i>'+esc(c.c)+'</i></span><em>'+SEM+'</em></button>';
     return '<button type="button" data-car="'+i+'" class="'+(on?'run':'')+'"><span><span class="kb" aria-hidden="true">'+(i+1)+'</span><b>'+esc(c.n)+'</b><br><i>'+esc(c.c)+'</i></span><em class="num">'+(s.n?s.n+'× · média '+f(s.avg,1):'—')+'</em></button>';
   }).join('');
+  $('semop').innerHTML=CARS.map((c,i)=>'<button type="button" data-off="'+i+'" aria-pressed="'+isOff(p,i)+'">'+(isOff(p,i)?'✓ ':'')+esc(c.n)+'</button>').join('');
   $('now').classList.toggle('on',!!p.run);
   $('nCar').textContent=p.run?carOf(p.run.car).n+' ('+carOf(p.run.car).c+')':'Toque em um carro para começar';
   $('stop').disabled=!p.run;$('stop').style.opacity=p.run?1:.35;
-  $('sum').innerHTML=S.filter(s=>s.n).map(s=>'<tr><td><b>'+esc(s.c.n)+'</b> <span style="color:var(--mute);font-size:13px">'+esc(s.c.c)+'</span></td><td class="num">'+s.n+'</td><td class="p num">'+f(s.avg,1)+'</td><td class="num">'+f(s.mn,1)+'</td><td class="num">'+f(s.mx,1)+'</td></tr>').join('')||'<tr><td colspan="5" style="color:var(--mute)">—</td></tr>';
+  $('sum').innerHTML=S.filter(s=>s.n).map(s=>'<tr><td><b>'+esc(s.c.n)+'</b> <span style="color:var(--mute);font-size:13px">'+esc(s.c.c)+'</span></td><td class="num">'+s.n+'</td><td class="p num">'+f(s.avg,1)+'</td><td class="num">'+f(s.mn,1)+'</td><td class="num">'+f(s.mx,1)+'</td></tr>').join('')+CARS.map((c,i)=>isOff(p,i)?'<tr><td><b>'+esc(c.n)+'</b> <span style="color:var(--mute);font-size:13px">'+esc(c.c)+'</span></td><td colspan="4" style="color:var(--mute)">'+SEM+'</td></tr>':'').join('')||'<tr><td colspan="5" style="color:var(--mute)">—</td></tr>';
   $('log').innerHTML=p.recs.map((r,k)=>'<tr><td>'+(k+1)+' · '+esc(carOf(r.car).n)+'</td><td class="num">'+hhmm(r.start)+'</td><td class="p num">'+f(cm(r.ms),1)+'</td><td><button class="del" type="button" data-del="'+k+'" aria-label="Apagar ciclo '+(k+1)+'">×</button></td></tr>').reverse().join('');
   $('empty').hidden=p.recs.length>0;
   $('wa').href='https://wa.me/?text='+encodeURIComponent(summary(p));
@@ -370,6 +386,13 @@ $('fCancel').addEventListener('click',()=>{$('f').hidden=true;renderSetup()});
 $('hist').addEventListener('click',e=>{const b=e.target.closest('[data-open]');if(b){st.cur=b.dataset.open;saveLocal();render()}});
 document.addEventListener('keydown',e=>{if($('run').hidden||e.ctrlKey||e.metaKey||e.altKey||/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName))return;const k=+e.key;if(k>=1&&k<=CARS.length){e.preventDefault();tapCar(k-1)}});
 $('cars').addEventListener('click',e=>{const b=e.target.closest('[data-car]');if(b)tapCar(+b.dataset.car)});
+$('semop').addEventListener('click',e=>{
+  const b=e.target.closest('[data-off]');const p=P();if(!b||!p)return;
+  const i=+b.dataset.off;if(!Array.isArray(p.semOp))p.semOp=[];
+  if(p.semOp.includes(i)){p.semOp=p.semOp.filter(x=>x!==i);save();render();msg(carOf(i).n+' liberado para medir.');return}
+  if(p.run&&p.run.car===i)p.run=null;
+  p.semOp.push(i);p.semOp.sort();save();render();msg(carOf(i).n+': '+SEM.toLowerCase()+'.');
+});
 $('stop').addEventListener('click',()=>{const p=P();if(!p||!p.run)return;closeRun(p,Date.now());save();render();msg('Parado.')});
 $('back').addEventListener('click',()=>{$('ef').hidden=true;st.cur=null;saveLocal();render()});
 $('edit').addEventListener('click',()=>{const p=P();if(!p)return;$('eUet').value=p.uet||'';$('ePosto').value=p.name;$('eOper').value=p.oper||'';$('eCrono').value=p.crono||'';$('ef').hidden=!$('ef').hidden;if(!$('ef').hidden)$('ePosto').focus()});
