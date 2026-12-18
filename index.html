@@ -141,14 +141,19 @@ input{width:100%;font-size:18px;padding:14px;border:2px solid var(--ink);border-
 <section id="run" hidden>
   <div class="top">
     <div><h2 id="pName"></h2><p id="pSub"></p></div>
-    <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end"><button class="ghost" id="edit" type="button">Editar</button><button class="ghost" id="back" type="button">Postos</button></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end"><button class="ghost" id="opBtn" type="button">Trocar operador</button><button class="ghost" id="edit" type="button">Editar</button><button class="ghost" id="back" type="button">Postos</button></div>
   </div>
+  <form id="of" hidden style="margin-top:10px;padding:14px;background:var(--soft);border-radius:6px">
+    <label for="oNew" style="margin-top:0">Novo operador (rodízio) — vale a partir do próximo carro</label>
+    <input id="oNew" autocomplete="off" placeholder="Nome do operador">
+    <div class="btnrow" style="margin-top:14px"><button class="primary" type="submit" style="min-height:52px;font-size:17px">Trocar</button><button class="ghost" id="oCancel" type="button">Cancelar</button></div>
+  </form>
   <form id="ef" hidden style="margin-top:10px;padding:14px;background:var(--soft);border-radius:6px">
     <label for="eUet" style="margin-top:0">UET</label>
     <input id="eUet" autocomplete="off" required style="text-transform:uppercase">
     <label for="ePosto">Nome do posto</label>
     <input id="ePosto" autocomplete="off" required>
-    <label for="eOper">Operador</label>
+    <label for="eOper">Operador (vale a partir do próximo ciclo; os ciclos já medidos ficam com o operador de antes)</label>
     <input id="eOper" autocomplete="off">
     <label for="eCrono">Cronoanalista</label>
     <input id="eCrono" autocomplete="off" required>
@@ -276,6 +281,8 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const hhmm=t=>new Date(t).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
 const dmy=t=>new Date(t).toLocaleDateString('pt-BR');
 const carOf=i=>CARS[i]||{n:'?',c:''};
+const opOf=(p,r)=>r.op!=null?r.op:(p.oper||'');
+const opsOf=p=>{const o=[];p.recs.forEach(r=>{const v=opOf(p,r);if(v&&!o.includes(v))o.push(v)});if(p.run&&p.run.op&&!o.includes(p.run.op))o.push(p.run.op);return o};
 const MIN_MS=1000;
 const SEM='Sem operações nesse posto';
 const isOff=(p,i)=>!!(p&&Array.isArray(p.semOp)&&p.semOp.includes(i));
@@ -290,7 +297,8 @@ function stats(p){
 }
 function summary(p){
   const L=['*Cronoanálise – '+(p.uet?'UET '+p.uet+' · ':'')+p.name+'*'];
-  L.push(dmy(p.created)+(p.oper?' · Operador: '+p.oper:'')+(p.crono?' · Cronoanalista: '+p.crono:''));
+  const os=opsOf(p);
+  L.push(dmy(p.created)+(os.length?' · Operador'+(os.length>1?'es: ':': ')+os.join(', '):(p.oper?' · Operador: '+p.oper:''))+(p.crono?' · Cronoanalista: '+p.crono:''));
   L.push('');
   stats(p).filter(s=>s.n).forEach(s=>{
     L.push('*'+s.c.n+' ('+s.c.c+')* – '+s.n+' ciclo'+(s.n>1?'s':'')+' · média '+f(s.avg,1)+' cmin');
@@ -304,7 +312,7 @@ function summary(p){
 function closeRun(p,t){
   if(!p.run)return;
   const ms=t-p.run.start;
-  if(ms>=MIN_MS)p.recs.push({car:p.run.car,start:p.run.start,ms});
+  if(ms>=MIN_MS)p.recs.push({car:p.run.car,start:p.run.start,ms,op:p.run.op!=null?p.run.op:(p.oper||'')});
   p.run=null;
 }
 
@@ -314,7 +322,7 @@ function tapCar(i){
   const t=Date.now();
   if(p.run&&t-p.run.start<MIN_MS){p.run.car=i;save();render();msg('Carro corrigido para '+carOf(i).n+'.');return}
   closeRun(p,t);
-  p.run={car:i,start:t};
+  p.run={car:i,start:t,op:p.oper||''};
   save();render();
   try{navigator.vibrate&&navigator.vibrate(40)}catch(e){}
 }
@@ -344,7 +352,7 @@ function render(){
   $('nCar').textContent=p.run?carOf(p.run.car).n+' ('+carOf(p.run.car).c+')':'Toque em um carro para começar';
   $('stop').disabled=!p.run;$('stop').style.opacity=p.run?1:.35;
   $('sum').innerHTML=S.filter(s=>s.n).map(s=>'<tr><td><b>'+esc(s.c.n)+'</b> <span style="color:var(--mute);font-size:13px">'+esc(s.c.c)+'</span></td><td class="num">'+s.n+'</td><td class="p num">'+f(s.avg,1)+'</td><td class="num">'+f(s.mn,1)+'</td><td class="num">'+f(s.mx,1)+'</td></tr>').join('')+CARS.map((c,i)=>isOff(p,i)?'<tr><td><b>'+esc(c.n)+'</b> <span style="color:var(--mute);font-size:13px">'+esc(c.c)+'</span></td><td colspan="4" style="color:var(--mute)">'+SEM+'</td></tr>':'').join('')||'<tr><td colspan="5" style="color:var(--mute)">—</td></tr>';
-  $('log').innerHTML=p.recs.map((r,k)=>'<tr><td>'+(k+1)+' · '+esc(carOf(r.car).n)+'</td><td class="num">'+hhmm(r.start)+'</td><td class="p num">'+f(cm(r.ms),1)+'</td><td><button class="del" type="button" data-del="'+k+'" aria-label="Apagar ciclo '+(k+1)+'">×</button></td></tr>').reverse().join('');
+  $('log').innerHTML=p.recs.map((r,k)=>'<tr><td>'+(k+1)+' · '+esc(carOf(r.car).n)+(opOf(p,r)?'<br><span style="color:var(--mute);font-size:13px">'+esc(opOf(p,r))+'</span>':'')+'</td><td class="num">'+hhmm(r.start)+'</td><td class="p num">'+f(cm(r.ms),1)+'</td><td><button class="del" type="button" data-del="'+k+'" aria-label="Apagar ciclo '+(k+1)+'">×</button></td></tr>').reverse().join('');
   $('empty').hidden=p.recs.length>0;
   $('wa').href='https://wa.me/?text='+encodeURIComponent(summary(p));
   tick();
@@ -396,10 +404,15 @@ $('semop').addEventListener('click',e=>{
   p.semOp.push(i);p.semOp.sort();save();render();msg(carOf(i).n+': '+SEM.toLowerCase()+'.');
 });
 $('stop').addEventListener('click',()=>{const p=P();if(!p||!p.run)return;closeRun(p,Date.now());save();render();msg('Parado.')});
-$('back').addEventListener('click',()=>{$('ef').hidden=true;st.cur=null;saveLocal();render()});
-$('edit').addEventListener('click',()=>{const p=P();if(!p)return;$('eUet').value=p.uet||'';$('ePosto').value=p.name;$('eOper').value=p.oper||'';$('eCrono').value=p.crono||'';$('ef').hidden=!$('ef').hidden;if(!$('ef').hidden)$('ePosto').focus()});
+$('back').addEventListener('click',()=>{$('ef').hidden=true;$('of').hidden=true;st.cur=null;saveLocal();render()});
+$('edit').addEventListener('click',()=>{const p=P();if(!p)return;$('of').hidden=true;$('eUet').value=p.uet||'';$('ePosto').value=p.name;$('eOper').value=p.oper||'';$('eCrono').value=p.crono||'';$('ef').hidden=!$('ef').hidden;if(!$('ef').hidden)$('ePosto').focus()});
 $('eCancel').addEventListener('click',()=>{$('ef').hidden=true});
-$('ef').addEventListener('submit',e=>{e.preventDefault();const p=P();if(!p)return;const u=$('eUet').value.trim().toUpperCase(),n=$('ePosto').value.trim();if(!u||!n)return;p.uet=u;p.name=n;p.oper=$('eOper').value.trim();p.crono=$('eCrono').value.trim()||p.crono;save();$('ef').hidden=true;render();msg('Posto atualizado.')});
+$('opBtn').addEventListener('click',()=>{const p=P();if(!p)return;$('ef').hidden=true;$('oNew').value='';$('of').hidden=!$('of').hidden;if(!$('of').hidden)$('oNew').focus()});
+$('oCancel').addEventListener('click',()=>{$('of').hidden=true});
+$('of').addEventListener('submit',e=>{e.preventDefault();const p=P();if(!p)return;const no=$('oNew').value.trim();
+  p.recs.forEach(r=>{if(r.op==null)r.op=p.oper||''});if(p.run&&p.run.op==null)p.run.op=p.oper||'';
+  p.oper=no;save();$('of').hidden=true;render();msg(no?'Operador agora: '+no+' (a partir do próximo carro).':'Operador em branco a partir do próximo carro.')});
+$('ef').addEventListener('submit',e=>{e.preventDefault();const p=P();if(!p)return;const u=$('eUet').value.trim().toUpperCase(),n=$('ePosto').value.trim();if(!u||!n)return;const no=$('eOper').value.trim();if(no!==(p.oper||'')){p.recs.forEach(r=>{if(r.op==null)r.op=p.oper||''});if(p.run&&p.run.op==null)p.run.op=p.oper||''}p.uet=u;p.name=n;p.oper=no;p.crono=$('eCrono').value.trim()||p.crono;save();$('ef').hidden=true;render();msg('Posto atualizado.')});
 $('log').addEventListener('click',e=>{
   const b=e.target.closest('[data-del]');if(!b)return;
   if(b.dataset.armed){const p=P();p.recs.splice(+b.dataset.del,1);save();render();msg('Ciclo apagado.');return}

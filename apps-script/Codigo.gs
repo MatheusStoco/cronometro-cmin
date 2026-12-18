@@ -131,7 +131,8 @@ function salvar(p) {
     const T = turnos();
     const novos = (p.recs || []).map((r, k) => {
       const c = CARROS[r.car] || ['?', ''];
-      return [String(p.id), p.uet || '', p.name || '', p.oper || '', p.crono || '', k + 1, c[0], c[1],
+      const op = r.op != null ? r.op : (p.oper || ''); // operador de cada ciclo (rodízio)
+      return [String(p.id), p.uet || '', p.name || '', op, p.crono || '', k + 1, c[0], c[1],
               new Date(r.start), turnoDe(r.start, T), Math.round(r.ms / 60) / 10, Math.round(r.ms / 100) / 10];
     });
     const tudo = resto.concat(novos);
