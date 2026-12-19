@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#380BA6">
 <meta name="apple-mobile-web-app-title" content="Cronômetro">
 <link rel="apple-touch-icon" href="icone-v2.png">
 <link rel="icon" href="icone-v2.png">
@@ -13,8 +14,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#0e0e0e);--ink:light-dark(#0e0e0e,#f4f4f4);--mute:light-dark(#6b6b6b,#9a9a9a);--line:light-dark(#e3e3e3,#2a2a2a);--soft:light-dark(#f3f3f3,#1a1a1a);--red:#e4002b;--green:#1a8f3c}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{color-scheme:dark;--bg:#0e0e0e;--ink:#f4f4f4;--mute:#9a9a9a;--line:#2a2a2a;--soft:#1a1a1a;--red:#e4002b;--green:#2bb673;--vio:#380BA6;--vio2:#7B5CF0;--tur:#66D8D0;--amb:#E8A33D}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);-webkit-tap-highlight-color:transparent}
 main{max-width:640px;margin:0 auto;padding:16px}
@@ -29,7 +29,7 @@ input::placeholder{text-transform:none;color:var(--mute)}
 .num{font-variant-numeric:tabular-nums}
 @media (min-width:900px){
 main{max-width:1180px;padding:24px 32px 40px;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);column-gap:40px;align-items:start}
-main>header,main>#cloud,main>#setup{grid-column:1/-1}
+main>header,main>#cloud,main>#setup,main>.tabs{grid-column:1/-1}
 #run{grid-column:1}
 #resBox{grid-column:2;position:sticky;top:16px;max-height:calc(100vh - 32px);overflow:auto}
 #resBox .res{margin-top:14px}
@@ -49,9 +49,15 @@ main>header,main>#cloud,main>#setup{grid-column:1/-1}
 <body>
 <main>
 <style>
-header{border-top:6px solid var(--ink);padding-top:10px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
-h1{margin:0;font-size:18px;font-weight:800;font-stretch:112%}
-header span{color:var(--mute);font-size:13px}
+header.brand{display:flex;align-items:center;gap:14px;background:linear-gradient(90deg,#380BA6,#1F065E);border-bottom:4px solid var(--tur);border-radius:6px;padding:10px 14px}
+header.brand img{height:34px;width:auto;flex:none}
+header.brand div{border-left:1px solid rgba(255,255,255,.3);padding-left:14px}
+h1{margin:0;font-size:18px;font-weight:800;font-stretch:112%;color:#fff;line-height:1.2}
+header.brand span{color:#d9cff7;font-size:12px}
+.tabs{display:flex;gap:4px;margin-top:10px;border-bottom:1px solid var(--line)}
+.tabs button{flex:1;background:none;border:0;border-bottom:3px solid transparent;color:var(--mute);font-size:15px;font-weight:700;padding:10px 6px;margin-bottom:-1px}
+.tabs button[aria-current=page]{color:var(--ink);border-bottom-color:var(--tur)}
+@media (min-width:900px){.tabs{grid-column:1/-1}.tabs button{flex:none;padding:10px 22px}}
 h2{font-size:clamp(30px,9vw,44px);line-height:1.05;font-weight:800;font-stretch:112%;margin:22px 0 14px}
 label{display:block;font-size:14px;color:var(--mute);margin:14px 0 6px}
 input{width:100%;font-size:18px;padding:14px;border:2px solid var(--ink);border-radius:4px;background:var(--bg);color:var(--ink)}
@@ -62,7 +68,8 @@ input{width:100%;font-size:18px;padding:14px;border:2px solid var(--ink);border-
 .hist li span{color:var(--mute);font-size:14px}
 .ghost{min-height:44px;padding:0 14px;background:none;border:1.5px solid var(--line);color:var(--ink);border-radius:4px;font-size:15px}
 </style>
-<header><h1>Cronoanálise · cmin</h1><span>1 cmin = 0,6 s</span></header>
+<header class="brand"><img src="rgdb-branco.png" alt="RGdB – Renault Geely do Brasil" width="91" height="34"><div><h1>Cronoanálise · cmin</h1><span>Montagem CVP · 1 cmin = 0,6 s</span></div></header>
+<nav class="tabs" id="tabs"><button type="button" data-view="crono" aria-current="page">Cronômetro</button><button type="button" data-view="plan">Planilha</button><button type="button" data-view="dash">Dashboard</button></nav>
 <div id="cloud" style="font-size:13px;color:var(--mute);margin-top:4px">…</div>
 
 <section id="setup">
@@ -197,6 +204,109 @@ td.p{font-weight:700}
     <div class="empty" id="empty">Nenhum ciclo fechado ainda.</div>
   </div>
 </section>
+
+<section id="vPlan" class="view">
+  <div class="vh"><h2>Planilha</h2><button class="ghost" id="csvBtn" type="button">Baixar para o Excel (.csv)</button></div>
+  <div class="seg" id="pTabs"><button data-pt="ciclos" type="button">Ciclos</button><button data-pt="postos" type="button">Postos</button></div>
+  <div class="fil" id="pFil"></div>
+  <p class="info" id="pInfo"></p>
+  <div class="scroll" id="pTbl"></div>
+</section>
+
+<section id="vDash" class="view">
+  <div class="vh"><h2>Dashboard</h2><p class="mu">Ciclos suspeitos (abaixo de 20% do TCY) ficam fora das médias. Toque num posto para ver o detalhe.</p></div>
+  <div class="fil" id="dFil"></div>
+  <div class="kpis" id="dKpi"></div>
+  <div class="dgrid">
+    <div class="card wide"><h3>Ocupação por posto e carro <span class="mu">média ÷ TCY · cmin · nº de ciclos</span></h3>
+      <div class="lgd"><span><i class="lo"></i>até 90%</span><span><i class="md"></i>90–100%</span><span><i class="hi"></i>acima do TCY</span><span>! = menos de 5 ciclos</span></div>
+      <div class="scroll" id="dHeat"></div></div>
+    <div class="card"><h3>Postos mais carregados</h3><div id="dRank"></div></div>
+    <div class="card"><h3>Variação dos ciclos</h3><div id="dVar"></div></div>
+    <div class="card wide" id="dDet"></div>
+    <div class="card wide"><h3>Cobertura da medição</h3><div class="covs" id="dCov"></div>
+      <div class="lgd"><span><i class="ok"></i>medido</span><span><i class="acima"></i>acima do TCY</span><span><i class="semop"></i>sem operação</span><span><i class="falta"></i>falta medir</span></div></div>
+  </div>
+</section>
+
+<style>
+main[data-view=plan] #setup,main[data-view=plan] #run,main[data-view=plan] #resBox,main[data-view=dash] #setup,main[data-view=dash] #run,main[data-view=dash] #resBox{display:none!important}
+.view{display:none;grid-column:1/-1}
+main[data-view=plan] #vPlan,main[data-view=dash] #vDash{display:block}
+.vh{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin:18px 0 10px}
+.vh h2{margin:0}.vh p{margin:0;font-size:13px;max-width:520px}
+.mu{color:var(--mute);font-weight:400}
+.seg{display:inline-flex;border:1.5px solid var(--line);border-radius:6px;overflow:hidden;margin-bottom:10px}
+.seg button{border:0;background:none;color:var(--mute);padding:8px 18px;font-weight:700}
+.seg button[aria-current=page]{background:var(--vio);color:#fff}
+.fil{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;margin-bottom:10px}
+.fil label{margin:0;font-size:12px;display:flex;flex-direction:column;gap:4px}
+.fil label.grow{flex:1 1 200px}
+.fil label.chk{flex-direction:row;align-items:center;gap:6px;font-size:14px;color:var(--ink);padding-bottom:10px}
+.fil select,.fil input:not([type=checkbox]){font-size:15px;padding:9px 10px;border:1.5px solid var(--line);border-radius:4px;background:var(--soft);color:var(--ink)}
+.fil input[type=checkbox]{width:18px;height:18px;accent-color:var(--vio2)}
+.info{font-size:13px;color:var(--mute);margin:0 0 8px}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table.grid{width:100%;border-collapse:collapse;font-size:14px}
+.grid th{text-align:left;font-size:12px;color:var(--mute);font-weight:700;padding:8px;border-bottom:2px solid var(--vio2);white-space:nowrap}
+.grid td{font-size:14px;padding:7px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+.grid td,.grid th{text-align:left}
+.grid .r,.grid td.r,.grid th.r{text-align:right}
+.grid tr.sus td{color:var(--amb)}
+.ghost.sm{min-height:34px;font-size:13px;padding:0 10px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:4px 0 14px}
+.kpi{background:var(--soft);border-radius:6px;padding:12px 14px;border-left:4px solid var(--vio2);display:flex;flex-direction:column}
+.kpi span{font-size:12px;color:var(--mute)}
+.kpi b{font-size:30px;font-weight:800;font-stretch:112%;line-height:1.15}
+.kpi b i{font-style:normal;font-size:16px;color:var(--mute)}
+.kpi small{font-size:12px;color:var(--mute);line-height:1.3}
+.kpi.hi{border-left-color:var(--red)}.kpi.hi b{color:#ff5a6e}
+.kpi.md{border-left-color:var(--amb)}.kpi.md b{color:var(--amb)}
+.dgrid{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+@media (min-width:900px){.dgrid{grid-template-columns:repeat(2,minmax(0,1fr))}.dgrid .wide{grid-column:1/-1}}
+.card{background:var(--soft);border-radius:6px;padding:14px}
+.card h3{margin:0 0 10px;font-size:15px;font-weight:800}
+.card h3 .mu{font-size:12px;margin-left:6px}
+.lgd{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:var(--mute);margin:0 0 8px}
+.lgd span{display:inline-flex;align-items:center;gap:5px}
+.lgd i{width:12px;height:12px;border-radius:2px;display:inline-block}
+i.lo,td.lo{background:#173f3c}i.md,td.md{background:#5a4212}i.hi,td.hi{background:#5c1420}
+table.heat{border-collapse:separate;border-spacing:3px;width:100%;font-size:13px;min-width:560px}
+.heat th{font-size:12px;color:var(--mute);font-weight:700;padding:4px 6px;text-align:center}
+.heat tbody th{text-align:left;white-space:nowrap;color:var(--ink);font-weight:400}
+.heat td{text-align:center;padding:6px 4px;border-radius:4px;line-height:1.15}
+.heat td b{display:block;font-size:14px}.heat td small{font-size:11px;opacity:.75}
+.heat td.lo b{color:#7fe0d6}.heat td.md b{color:#f3c160}.heat td.hi b{color:#ff7a8a}
+.heat td.na{color:var(--mute);background:#151515}.heat td.off{color:var(--mute);background:repeating-linear-gradient(45deg,#151515 0 6px,#1d1d1d 6px 12px);font-size:12px}
+.heat tbody tr{cursor:pointer}.heat tbody tr.on th{box-shadow:inset 3px 0 0 var(--tur)}
+.rk{display:grid;grid-template-columns:92px minmax(0,1fr) 112px;gap:8px;align-items:center;padding:5px 0;cursor:pointer;font-size:13px}
+.rl{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rv{text-align:right;white-space:nowrap}
+.rb{position:relative;height:14px;background:#151515;border-radius:3px}
+.rb>i{position:absolute;left:0;top:0;bottom:0;border-radius:3px}
+.rb>i.lo{background:var(--tur)}.rb>i.md{background:var(--amb)}.rb>i.hi{background:#ff5a6e}
+.rb>em{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--tur)}
+.rb.rng>i{position:absolute;background:var(--vio2);opacity:.55}
+.rb.rng>u{position:absolute;top:2px;width:10px;height:10px;margin-left:-5px;border-radius:50%;background:#fff}
+.rb.rng>em{background:var(--tur)}
+.thi{color:#ff7a8a}.tmd{color:var(--amb)}.tlo{color:#7fe0d6}
+.leg{font-size:12px;color:var(--mute);margin:8px 0 0}
+.covs{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-bottom:10px}
+.covh{display:flex;justify-content:space-between;font-size:14px}.covh span{color:var(--mute);font-size:12px}
+.bar{height:6px;background:#151515;border-radius:3px;margin:6px 0 8px;overflow:hidden}.bar i{display:block;height:100%;background:var(--tur)}
+.chips{display:flex;flex-wrap:wrap;gap:5px}
+.chip{font-size:12px;padding:2px 8px;border-radius:10px;border:1.5px solid var(--line)}
+.chip.ok,i.ok{background:#173f3c;border-color:#173f3c}.chip.limite{background:#5a4212;border-color:#5a4212}
+.chip.acima,i.acima{background:#5c1420;border-color:#5c1420}.chip.semop,i.semop{background:#2a2a2a;border-color:#2a2a2a;color:var(--mute)}
+.chip.falta,i.falta{border-style:dashed;color:var(--mute)}i.falta{border:1.5px dashed var(--mute);background:none}
+.deth{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;flex-wrap:wrap}
+.deth h3{margin:0;font-size:18px}.deth p{margin:2px 0 8px;font-size:13px}
+svg.tl{max-width:100%;height:auto;display:block;margin:4px 0}
+svg .gl{stroke:#2a2a2a;stroke-width:1}svg .tcy{stroke:var(--tur);stroke-width:2;stroke-dasharray:6 4}
+svg .ax{fill:var(--mute);font-size:11px;text-anchor:end}svg .tc{fill:var(--tur)}
+.det2>table{display:block;overflow-x:auto}
+.det2{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;margin-top:8px}
+@media (min-width:900px){.det2{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr)}}
+</style>
 </main>
 
 <script>
@@ -336,6 +446,7 @@ function renderSetup(){
 }
 
 function render(){
+  if(view!=='crono'){renderViews();return}
   const p=P();
   if(!p){renderSetup();return}
   $('setup').hidden=true;$('run').hidden=false;$('resBox').hidden=false;
@@ -394,7 +505,7 @@ $('f').addEventListener('submit',async e=>{
 $('newBtn').addEventListener('click',()=>{$('f').hidden=false;renderSetup();$('uet').value||$('uet').focus()});
 $('fCancel').addEventListener('click',()=>{$('f').hidden=true;renderSetup()});
 $('hist').addEventListener('click',e=>{const b=e.target.closest('[data-open]');if(b){st.cur=b.dataset.open;saveLocal();render()}});
-document.addEventListener('keydown',e=>{if($('run').hidden||e.ctrlKey||e.metaKey||e.altKey||/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName))return;const k=+e.key;if(k>=1&&k<=CARS.length){e.preventDefault();tapCar(k-1)}});
+document.addEventListener('keydown',e=>{if(view!=='crono'||$('run').hidden||e.ctrlKey||e.metaKey||e.altKey||/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName))return;const k=+e.key;if(k>=1&&k<=CARS.length){e.preventDefault();tapCar(k-1)}});
 $('cars').addEventListener('click',e=>{const b=e.target.closest('[data-car]');if(b)tapCar(+b.dataset.car)});
 $('semop').addEventListener('click',e=>{
   const b=e.target.closest('[data-off]');const p=P();if(!b||!p)return;
@@ -461,9 +572,177 @@ $('bkIn').addEventListener('change',async e=>{
   }catch(err){hmsg('Arquivo de backup inválido.')}
   e.target.value='';
 });
+/* ====== Abas Planilha e Dashboard ====== */
+const PAINEIS=[
+ {p:'PTAV',tcy:120,postos:[['210'],['220'],['240'],['410'],['10E'],['P09A'],['P09B'],['10D']]},
+ {p:'PTAR',tcy:120,postos:[['PREP',['PTARP01','PTARPREP']],['OP02',['PTARP02','PTAROP02']],['OP03',['PTARP03','PTAROP03']],['OP04',['PTARP04','PTAROP04']],['E4WD',['PTARE4WD']]]},
+ {p:'TA9',tcy:120,postos:[['150',['TA9150']],['160',['TA9160']]]},
+ {p:'Berço',tcy:111,postos:[['P8A',['P08A']],['P8B',['P08B']],['P8C',['P08C']],['P8D',['P08D']],['P8E',['P08E']]]}
+];
+const META=5; // ciclos por carro para a média ser confiável
+const SUSP=.2; // ciclo abaixo de 20% do TCY = provável toque sem querer
+const nk=s=>String(s||'').toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/PICKING\s*MECANICO/g,'').replace(/[^A-Z0-9]/g,'');
+const WAB=[];const ALIAS={};
+PAINEIS.forEach(g=>g.postos.forEach(([w,al])=>{const o={painel:g.p,wab:w,tcy:g.tcy,key:g.p+' '+w};WAB.push(o);[w,...(al||[])].forEach(a=>{ALIAS[nk(a)]=o})}));
+const wabOf=p=>ALIAS[nk(p.name)]||null;
+const turnoOf=t=>{const d=new Date(t),m=d.getHours()*60+d.getMinutes();return m>=340&&m<860?'1T':m>=860&&m<1372?'2T':'3T'};
+let view='crono';try{view=localStorage.getItem('cmin-view')||'crono'}catch(e){}
+const flt={painel:'',per:'',turno:'',q:'',sus:false,sel:null};
+const inPer=t=>{if(!flt.per)return true;const d=new Date();d.setHours(0,0,0,0);return flt.per==='hoje'?t>=d.getTime():t>=d.getTime()-6*864e5};
+function allRecs(){
+  const out=[];
+  st.postos.forEach(p=>{const w=wabOf(p);p.recs.forEach((r,k)=>{
+    const c=cm(r.ms);
+    out.push({p,w,r,k,car:r.car,cmin:c,start:r.start,turno:turnoOf(r.start),op:opOf(p,r),susp:w?c<w.tcy*SUSP:false});
+  })});
+  return out;
+}
+function setView(v){
+  view=v;try{localStorage.setItem('cmin-view',v)}catch(e){}
+  document.querySelector('main').dataset.view=v;
+  document.querySelectorAll('#tabs [data-view]').forEach(b=>b.setAttribute('aria-current',b.dataset.view===v?'page':'false'));
+  if(v!=='crono'){renderViews();pull()}else render();
+  window.scrollTo(0,0);
+}
+function renderViews(){if(view==='plan')renderPlan();else if(view==='dash')renderDash()}
+function filtBar(id,opts){
+  const sel=(k,lbl,list)=>'<label>'+lbl+'<select data-f="'+k+'">'+list.map(([v,t])=>'<option value="'+v+'"'+(flt[k]===v?' selected':'')+'>'+t+'</option>').join('')+'</select></label>';
+  $(id).innerHTML=sel('painel','Painel',[['','Todos'],...PAINEIS.map(g=>[g.p,g.p]),...(opts.outros?[['outros','Fora dos painéis']]:[])])+
+    sel('per','Período',[['','Tudo'],['hoje','Hoje'],['7d','Últimos 7 dias']])+
+    sel('turno','Turno',[['','Todos'],['1T','1T'],['2T','2T'],['3T','3T']])+
+    (opts.busca?'<label class="grow">Buscar<input data-f="q" value="'+esc(flt.q)+'" placeholder="Posto, carro, operador…"></label><label class="chk"><input type="checkbox" data-f="sus"'+(flt.sus?' checked':'')+'> Só suspeitos</label>':'');
+}
+document.addEventListener('change',e=>{const k=e.target.dataset&&e.target.dataset.f;if(!k)return;flt[k]=e.target.type==='checkbox'?e.target.checked:e.target.value;renderViews()});
+document.addEventListener('input',e=>{if(e.target.dataset&&e.target.dataset.f==='q'){flt.q=e.target.value;clearTimeout(renderPlan.t);renderPlan.t=setTimeout(()=>{renderPlan();const i=document.querySelector('[data-f=q]');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}},250)}});
+const passP=w=>!flt.painel||(flt.painel==='outros'?!w:(w&&w.painel===flt.painel));
+
+/* ---------- PLANILHA ---------- */
+let planTab='ciclos';
+function planRows(){
+  const q=nk(flt.q);
+  return allRecs().filter(x=>passP(x.w)&&inPer(x.start)&&(!flt.turno||x.turno===flt.turno)&&(!flt.sus||x.susp)&&
+    (!q||nk([x.p.uet,x.p.name,x.w&&x.w.key,carOf(x.car).n,carOf(x.car).c,x.op,x.p.crono].join(' ')).includes(q))).sort((a,b)=>b.start-a.start);
+}
+function renderPlan(){
+  filtBar('pFil',{outros:true,busca:true});
+  $('pTabs').querySelectorAll('button').forEach(b=>b.setAttribute('aria-current',b.dataset.pt===planTab?'page':'false'));
+  if(planTab==='ciclos'){
+    const R=planRows();
+    $('pInfo').textContent=R.length+' ciclo'+(R.length===1?'':'s')+(R.some(x=>x.susp)?' · '+R.filter(x=>x.susp).length+' suspeito(s) (abaixo de 20% do TCY)':'');
+    $('pTbl').innerHTML='<table class="grid"><thead><tr><th>Data</th><th>Hora</th><th>Turno</th><th>Painel</th><th>Posto</th><th>Carro</th><th class="r">cmin</th><th class="r">seg.</th><th>Operador</th><th>Cronoanalista</th></tr></thead><tbody>'+
+      R.slice(0,1500).map(x=>'<tr'+(x.susp?' class="sus"':'')+'><td>'+dmy(x.start)+'</td><td class="num">'+hhmm(x.start)+'</td><td>'+x.turno+'</td><td>'+(x.w?x.w.painel:'<span class="mu">'+esc(x.p.uet||'—')+'</span>')+'</td><td><b>'+esc(x.w?x.w.wab:x.p.name)+'</b>'+(x.w&&nk(x.w.wab)!==nk(x.p.name)?' <span class="mu">('+esc(x.p.name)+')</span>':'')+'</td><td>'+esc(carOf(x.car).n)+' <span class="mu">'+esc(carOf(x.car).c)+'</span></td><td class="r num"><b>'+f(x.cmin,1)+'</b>'+(x.susp?' ⚠':'')+'</td><td class="r num">'+f(x.cmin*.6,1)+'</td><td>'+esc(x.op||'—')+'</td><td>'+esc(x.p.crono||'')+'</td></tr>').join('')+'</tbody></table>'+(R.length?'':'<p class="empty">Nenhum ciclo com esses filtros.</p>');
+  }else{
+    const L=st.postos.filter(p=>passP(wabOf(p))).sort((a,b)=>(b.u||b.created)-(a.u||a.created));
+    $('pInfo').textContent=L.length+' posto(s) no app';
+    $('pTbl').innerHTML='<table class="grid"><thead><tr><th>Painel</th><th>Posto WAB</th><th>Nome no app</th><th>UET</th><th class="r">Ciclos</th><th>Operador atual</th><th>Sem operação</th><th>Criado</th><th>Atualizado</th><th></th></tr></thead><tbody>'+
+      L.map(p=>{const w=wabOf(p);return '<tr><td>'+(w?w.painel:'<span class="mu">—</span>')+'</td><td><b>'+(w?w.wab:'—')+'</b></td><td>'+esc(p.name)+'</td><td>'+esc(p.uet||'')+'</td><td class="r num">'+p.recs.length+'</td><td>'+esc(p.oper||'—')+'</td><td>'+((p.semOp||[]).map(i=>carOf(i).n).join(', ')||'—')+'</td><td>'+dmy(p.created)+'</td><td>'+(p.u?dmy(p.u)+' '+hhmm(p.u).slice(0,5):'—')+'</td><td><button class="ghost sm" data-open="'+p.id+'" type="button">Abrir</button></td></tr>'}).join('')+'</tbody></table>';
+  }
+}
+function csv(){
+  const R=planRows();const q=v=>{v=String(v==null?'':v);return /[;"\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+  const L=[['Data','Hora','Turno','Painel','Posto WAB','Nome no app','UET','Carro','Código','cmin','segundos','Operador','Cronoanalista','Suspeito'].join(';')];
+  R.slice().reverse().forEach(x=>L.push([dmy(x.start),hhmm(x.start),x.turno,x.w?x.w.painel:'',x.w?x.w.wab:'',x.p.name,x.p.uet||'',carOf(x.car).n,carOf(x.car).c,f(x.cmin,1),f(x.cmin*.6,1),x.op,x.p.crono||'',x.susp?'sim':''].map(q).join(';')));
+  const b=new Blob(['\ufeff'+L.join('\r\n')],{type:'text/csv;charset=utf-8'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(b);
+  const d=new Date();a.download='Cronoanalise ciclos '+String(d.getDate()).padStart(2,'0')+'-'+String(d.getMonth()+1).padStart(2,'0')+' '+String(d.getHours()).padStart(2,'0')+'h'+String(d.getMinutes()).padStart(2,'0')+'.csv';
+  document.body.appendChild(a);a.click();a.remove();
+}
+
+/* ---------- DASHBOARD ---------- */
+function dashData(){
+  const R=allRecs().filter(x=>x.w&&!x.susp&&inPer(x.start)&&(!flt.turno||x.turno===flt.turno));
+  const G=PAINEIS.filter(g=>!flt.painel||g.p===flt.painel);
+  const rows=[];
+  G.forEach(g=>g.postos.forEach(([w])=>{
+    const W=WAB.find(o=>o.painel===g.p&&o.wab===w);
+    const apps=st.postos.filter(p=>wabOf(p)===W);
+    const off=new Set();apps.forEach(p=>(p.semOp||[]).forEach(i=>off.add(i)));
+    const rr=R.filter(x=>x.w===W);
+    const cars=CARS.map((c,i)=>{const v=rr.filter(x=>x.car===i).map(x=>x.cmin);const n=v.length;const avg=n?v.reduce((a,b)=>a+b,0)/n:null;
+      const sd=n>1?Math.sqrt(v.reduce((a,b)=>a+(b-avg)**2,0)/(n-1)):null;return {i,n,avg,sd,mn:n?Math.min(...v):null,mx:n?Math.max(...v):null,off:off.has(i),occ:avg!=null?avg/W.tcy:null}});
+    const v=rr.map(x=>x.cmin);const n=v.length;const avg=n?v.reduce((a,b)=>a+b,0)/n:null;
+    const sd=n>1?Math.sqrt(v.reduce((a,b)=>a+(b-avg)**2,0)/(n-1)):null;
+    const worst=cars.filter(c=>c.avg!=null).sort((a,b)=>b.avg-a.avg)[0]||null;
+    const allOff=!n&&off.size>0;
+    const status=allOff?'semop':!n?'falta':worst.occ>1?'acima':worst.occ>.9?'limite':'ok';
+    const ops={};rr.forEach(x=>{const k=x.op||'(sem nome)';(ops[k]=ops[k]||[]).push(x.cmin)});
+    const cc=cars.filter(c=>c.n>1&&c.avg);const cvw=cc.length?cc.reduce((a,c)=>a+c.sd/c.avg*c.n,0)/cc.reduce((a,c)=>a+c.n,0):null;
+    rows.push({W,apps,rr,n,avg,sd,cv:cvw,mn:n?Math.min(...v):null,mx:n?Math.max(...v):null,cars,worst,status,ops,low:cars.filter(c=>c.n>0&&c.n<META).length});
+  }));
+  return {rows,R};
+}
+const occCls=o=>o==null?'':o>1?'hi':o>.9?'md':'lo';
+const pct=o=>Math.round(o*100)+'%';
+function renderDash(){
+  filtBar('dFil',{});
+  const {rows,R}=dashData();
+  const med=rows.filter(r=>r.n),falta=rows.filter(r=>r.status==='falta'),semop=rows.filter(r=>r.status==='semop'),acima=rows.filter(r=>r.status==='acima');
+  const occs=med.map(r=>r.worst.occ);
+  const susp=allRecs().filter(x=>x.susp&&passP(x.w)&&inPer(x.start)).length;
+  const lowCars=rows.reduce((a,r)=>a+r.low,0);
+  const kpi=(l,v,s,c)=>'<div class="kpi'+(c?' '+c:'')+'"><span>'+l+'</span><b>'+v+'</b><small>'+s+'</small></div>';
+  $('dKpi').innerHTML=
+    kpi('Postos medidos',med.length+semop.length+'<i>/'+rows.length+'</i>',(rows.length?pct((med.length+semop.length)/rows.length):'0%')+' concluído · '+falta.length+' faltando')+
+    kpi('Ciclos válidos',R.length,susp?susp+' suspeito(s) fora da conta':'nenhum suspeito')+
+    kpi('Ocupação mediana',occs.length?pct(occs.slice().sort((a,b)=>a-b)[Math.floor((occs.length-1)/2)]):'—','carro mais lento ÷ TCY · metade dos postos está acima disso')+
+    kpi('Postos acima do TCY',acima.length,acima.length?acima.slice(0,4).map(r=>r.W.key).join(', ')+(acima.length>4?'…':''):'nenhum','hi')+
+    kpi('Amostra curta',lowCars,'carro×posto com menos de '+META+' ciclos',lowCars?'md':'');
+
+  // Cobertura por painel
+  $('dCov').innerHTML=PAINEIS.filter(g=>!flt.painel||g.p===flt.painel).map(g=>{
+    const rs=rows.filter(r=>r.W.painel===g.p);const ok=rs.filter(r=>r.status!=='falta').length;
+    return '<div class="cov"><div class="covh"><b>'+g.p+'</b><span>'+ok+' de '+rs.length+' · TCY '+g.tcy+'</span></div><div class="bar"><i style="width:'+(rs.length?ok/rs.length*100:0)+'%"></i></div><div class="chips">'+
+      rs.map(r=>'<span class="chip '+r.status+'" title="'+r.W.key+'">'+r.W.wab+'</span>').join('')+'</div></div>'}).join('');
+
+  // Mapa de calor posto x carro
+  $('dHeat').innerHTML='<table class="heat"><thead><tr><th>Posto</th>'+CARS.map(c=>'<th>'+c.n+'</th>').join('')+'<th>Pior</th></tr></thead><tbody>'+
+    rows.map(r=>'<tr data-sel="'+r.W.key+'"'+(flt.sel===r.W.key?' class="on"':'')+'><th><b>'+r.W.wab+'</b> <span class="mu">'+r.W.painel+'</span></th>'+
+      r.cars.map(c=>c.off?'<td class="off">sem op</td>':c.n?'<td class="'+occCls(c.occ)+'"><b>'+pct(c.occ)+'</b><small>'+f(c.avg,0)+' · '+c.n+'×'+(c.n<META?' !':'')+'</small></td>':'<td class="na">—</td>').join('')+
+      '<td class="'+(r.worst?occCls(r.worst.occ):'na')+'">'+(r.worst?'<b>'+pct(r.worst.occ)+'</b>':r.status==='semop'?'sem op':'—')+'</td></tr>').join('')+'</tbody></table>';
+
+  // Ranking de carga
+  const rk=med.slice().sort((a,b)=>b.worst.occ-a.worst.occ);
+  const mx=Math.max(1.2,...rk.map(r=>r.worst.occ));
+  $('dRank').innerHTML=rk.length?rk.map(r=>'<div class="rk" data-sel="'+r.W.key+'"><span class="rl"><b>'+r.W.wab+'</b> <span class="mu">'+r.W.painel+'</span></span><span class="rb"><i class="'+occCls(r.worst.occ)+'" style="width:'+Math.min(100,r.worst.occ/mx*100)+'%"></i><em style="left:'+(1/mx*100)+'%"></em></span><span class="rv"><b>'+pct(r.worst.occ)+'</b> <span class="mu">'+carOf(r.worst.i).n+'</span></span></div>').join('')+'<p class="leg">Barra: média do carro mais lento ÷ TCY. Linha turquesa = 100% do TCY.</p>':'<p class="empty">Sem ciclos com esses filtros.</p>';
+
+  // Variabilidade (mín–máx, média, CV)
+  const vr=med.filter(r=>r.cv!=null).sort((a,b)=>(b.cv||0)-(a.cv||0));
+  const vmax=Math.max(...vr.map(r=>r.mx),150);
+  $('dVar').innerHTML=vr.length?vr.map(r=>'<div class="rk" data-sel="'+r.W.key+'"><span class="rl"><b>'+r.W.wab+'</b> <span class="mu">'+r.W.painel+'</span></span><span class="rb rng"><i style="left:'+(r.mn/vmax*100)+'%;width:'+((r.mx-r.mn)/vmax*100)+'%"></i><u style="left:'+(r.avg/vmax*100)+'%"></u><em style="left:'+(r.W.tcy/vmax*100)+'%"></em></span><span class="rv"><b class="'+(r.cv>.3?'thi':r.cv>.15?'tmd':'')+'">'+pct(r.cv)+'</b> <span class="mu">'+f(r.mn,0)+'–'+f(r.mx,0)+'</span></span></div>').join('')+'<p class="leg">Faixa = menor e maior ciclo · ponto = média · linha = TCY. % = variação média dentro de cada carro (desvio ÷ média). Acima de 30%: operação instável ou ciclo fora do padrão — confira os pontos no detalhe.</p>':'<p class="empty">Precisa de 2 ou mais ciclos do mesmo carro.</p>';
+
+  // Detalhe do posto
+  const sel=rows.find(r=>r.W.key===flt.sel)||rk[0]||null;
+  if(!sel){$('dDet').innerHTML='<p class="empty">Selecione um posto.</p>';return}
+  flt.sel=sel.W.key;
+  const pts=sel.rr.slice().sort((a,b)=>a.start-b.start);
+  const W_=Math.max(300,($('dDet').clientWidth||640)-28),H_=220,pl=40,pb=14,ymax=Math.max(sel.W.tcy*1.3,...pts.map(x=>x.cmin))*1.05;
+  const step=[25,50,100,200,250,500].find(s=>ymax/s<=5)||1000;
+  const X=i=>pl+(pts.length<2?(W_-pl)/2:i*(W_-pl-10)/(pts.length-1));const Y=v=>H_-pb-(v/ymax)*(H_-pb-8);
+  const COL=['#7B5CF0','#66D8D0','#E8A33D','#E4572E','#4A9FE8'];
+  let svg='<svg viewBox="0 0 '+W_+' '+H_+'" width="'+W_+'" height="'+H_+'" class="tl" role="img" aria-label="Ciclos do posto em sequência">';
+  for(let v=0;v<=ymax;v+=step){svg+='<line x1="'+pl+'" x2="'+W_+'" y1="'+Y(v)+'" y2="'+Y(v)+'" class="gl"/><text x="'+(pl-4)+'" y="'+(Y(v)+4)+'" class="ax">'+v+'</text>'}
+  svg+='<line x1="'+pl+'" x2="'+W_+'" y1="'+Y(sel.W.tcy)+'" y2="'+Y(sel.W.tcy)+'" class="tcy"/><text x="'+(W_-2)+'" y="'+(Y(sel.W.tcy)-5)+'" class="ax tc">TCY '+sel.W.tcy+'</text>';
+  pts.forEach((x,i)=>{svg+='<circle cx="'+X(i)+'" cy="'+Y(x.cmin)+'" r="5" fill="'+COL[x.car]+'"><title>'+carOf(x.car).n+' · '+f(x.cmin,1)+' cmin · '+dmy(x.start)+' '+hhmm(x.start)+(x.op?' · '+x.op:'')+'</title></circle>'});
+  svg+='</svg>';
+  const opsT=Object.entries(sel.ops).map(([k,v])=>[k,v.length,v.reduce((a,b)=>a+b,0)/v.length]).sort((a,b)=>b[2]-a[2]);
+  $('dDet').innerHTML='<div class="deth"><div><h3>'+sel.W.painel+' · '+sel.W.wab+'</h3><p class="mu">'+(sel.apps.map(p=>p.name).join(', ')||'não medido')+' · TCY '+sel.W.tcy+' cmin · '+sel.n+' ciclos válidos</p></div>'+
+    (sel.apps[0]?'<button class="ghost sm" data-open="'+sel.apps[0].id+'" type="button">Abrir no cronômetro</button>':'')+'</div>'+
+    (pts.length?svg+'<div class="lgd">'+CARS.map((c,i)=>sel.cars[i].n?'<span><i style="background:'+COL[i]+'"></i>'+c.n+'</span>':'').join('')+'</div>':'<p class="empty">Sem ciclos com esses filtros.</p>')+
+    '<div class="det2"><table class="grid"><thead><tr><th>Carro</th><th class="r">Ciclos</th><th class="r">Média</th><th class="r">Desvio</th><th class="r">Mín–máx</th><th class="r">% TCY</th></tr></thead><tbody>'+
+    sel.cars.map(c=>c.off?'<tr><td>'+carOf(c.i).n+'</td><td colspan="5" class="mu">sem operação nesse posto</td></tr>':c.n?'<tr><td>'+carOf(c.i).n+'</td><td class="r">'+c.n+(c.n<META?' <span class="tmd">!</span>':'')+'</td><td class="r"><b>'+f(c.avg,1)+'</b></td><td class="r">'+(c.sd!=null?f(c.sd,1):'—')+'</td><td class="r">'+f(c.mn,0)+'–'+f(c.mx,0)+'</td><td class="r"><b class="t'+occCls(c.occ)+'">'+pct(c.occ)+'</b></td></tr>':'').join('')+'</tbody></table>'+
+    (opsT.length>1||(opsT[0]&&opsT[0][0]!=='(sem nome)')?'<table class="grid"><thead><tr><th>Operador</th><th class="r">Ciclos</th><th class="r">Média</th></tr></thead><tbody>'+opsT.map(o=>'<tr><td>'+esc(o[0])+'</td><td class="r">'+o[1]+'</td><td class="r"><b>'+f(o[2],1)+'</b></td></tr>').join('')+'</tbody></table>':'')+'</div>';
+}
+document.addEventListener('click',e=>{
+  const t=e.target.closest('[data-view]');if(t&&t.closest('#tabs')){setView(t.dataset.view);return}
+  const pt=e.target.closest('[data-pt]');if(pt){planTab=pt.dataset.pt;renderPlan();return}
+  const s=e.target.closest('[data-sel]');if(s&&view==='dash'){flt.sel=s.dataset.sel;renderDash();$('dDet').scrollIntoView({behavior:'smooth',block:'nearest'});return}
+  const o=e.target.closest('[data-open]');if(o&&view!=='crono'){st.cur=o.dataset.open;saveLocal();setView('crono')}
+});
+$('csvBtn').addEventListener('click',csv);
+
 try{$('uet').value=localStorage.getItem('cmin-uet')||'';$('crono').value=localStorage.getItem('cmin-crono')||''}catch(e){}
 st.cur=null;
-render();
+setView(view);
 if(GAS||cfg.key){$('cfgBtn').hidden=true}
 pull();
 }
