@@ -69,12 +69,12 @@ input{width:100%;font-size:18px;padding:14px;border:2px solid var(--ink);border-
 .hist li span{color:var(--mute);font-size:14px}
 .ghost{min-height:44px;padding:0 14px;background:none;border:1.5px solid var(--line);color:var(--ink);border-radius:4px;font-size:15px}
 </style>
-<header class="brand"><img src="rgdb-branco.png" alt="RGdB – Renault Geely do Brasil" width="91" height="34"><div><h1>Cronoanálise · cmin</h1><span>Montagem CVP · 1 cmin = 0,6 s</span></div></header>
-<nav class="tabs" id="tabs"><button type="button" data-view="crono" aria-current="page">Cronômetro</button><button type="button" data-view="plan">Planilha</button><button type="button" data-view="dash">Dashboard</button></nav>
+<header class="brand"><img src="rgdb-branco.png" alt="RGdB – Renault Geely do Brasil" width="91" height="34"><div><h1>Cronoanálise</h1><span>Montagem CVP — tempos em cmin</span></div></header>
+<nav class="tabs" id="tabs"><button type="button" data-view="crono" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/></svg>Cronômetro</button><button type="button" data-view="plan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 10v10M15 10v10"/></svg>Planilha</button><button type="button" data-view="dash"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20V11M10 20V4M16 20v-6M22 20H2"/></svg>Dashboard</button></nav>
 <div id="cloud" style="font-size:13px;color:var(--mute);margin-top:4px">…</div>
 
 <section id="setup">
-  <h2>Postos medidos</h2>
+  <h2>Postos</h2>
   <button class="primary" id="newBtn" type="button" style="margin-top:0">+ Nova medição</button>
   <form id="f" hidden>
     <label for="uet">UET</label>
@@ -374,6 +374,87 @@ svg .bar2{cursor:pointer}
 .tip2{position:absolute;pointer-events:none}
 
 </style>
+<style>
+/* ===== PROTÓTIPO: visual "sistema RGdB" ===== */
+:root{--bg:#0f1222;--soft:#161a2c;--line:#262c46;--mute:#8b90ad;--ink:#eef0f8;--pn2:#1d2238}
+body{background:var(--bg);font-size:15px}
+/* barra lateral (notebook) / barra superior + abas embaixo (celular) */
+header.brand{position:sticky;top:0;z-index:20;border-radius:0;margin:-16px -16px 0;padding:10px 16px;border-bottom:3px solid var(--tur);background:linear-gradient(90deg,#380BA6,#1F065E)}
+header.brand img{height:28px}
+header.brand h1{font-size:15px;font-weight:700}
+header.brand span{font-size:11px}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:30;margin:0;border:0;background:#12162a;border-top:1px solid var(--line);padding:6px 8px calc(6px + env(safe-area-inset-bottom));gap:0}
+nav.tabs button{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;font-weight:600;border:0;padding:6px 4px;border-radius:10px;color:var(--mute)}
+nav.tabs button svg{width:22px;height:22px}
+nav.tabs button[aria-current=page]{color:#fff;background:linear-gradient(135deg,rgba(123,92,240,.35),rgba(56,11,166,.35))}
+nav.tabs button[aria-current=page] svg{color:var(--tur)}
+main{padding-bottom:96px}
+@media (min-width:900px){
+  body{padding-left:240px}
+  header.brand{position:fixed;left:0;top:0;bottom:0;width:240px;margin:0;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:6px;padding:26px 22px;border-bottom:0;border-right:1px solid var(--line);background:#12162a;border-radius:0}
+  header.brand::before{content:"";position:absolute;left:0;right:0;top:0;height:4px;background:linear-gradient(90deg,var(--vio),var(--tur))}
+  header.brand img{height:40px;margin-bottom:14px}
+  header.brand div{border:0;padding:0}
+  header.brand h1{font-size:16px}
+  header.brand span{color:var(--mute)}
+  nav.tabs{position:fixed;left:0;top:150px;bottom:auto;width:240px;flex-direction:column;background:none;border:0;padding:12px 14px;gap:4px}
+  nav.tabs button{flex:none;flex-direction:row;justify-content:flex-start;gap:12px;font-size:14px;padding:12px 14px;border-radius:10px;width:100%}
+  nav.tabs button[aria-current=page]{box-shadow:inset 3px 0 0 var(--tur)}
+  main{padding:28px 36px 48px;max-width:1240px}
+}
+/* status da nuvem em chip */
+#cloud{justify-self:start;width:fit-content;display:inline-flex;align-items:center;gap:8px;margin-top:14px!important;padding:6px 12px;border-radius:20px;background:var(--soft);font-size:12px!important;color:var(--ink)!important;font-weight:600}
+#cloud i{width:8px;height:8px;border-radius:50%;background:var(--tur);box-shadow:0 0 0 3px rgba(102,216,208,.18)}
+#cloud.warn i{background:var(--amb);box-shadow:0 0 0 3px rgba(232,163,61,.18)}
+/* títulos menos "gritados" */
+h2{font-size:24px;font-weight:700;margin:18px 0 12px;letter-spacing:-.2px}
+.top h2{font-size:22px}
+/* botões: cheios e arredondados, sem contorno cinza */
+.primary{border-radius:12px;min-height:56px;font-size:17px;font-weight:600;box-shadow:0 8px 24px rgba(56,11,166,.35)}
+.ghost{border:0;background:var(--pn2);border-radius:10px;font-weight:600;font-size:14px;color:var(--ink)}
+.ghost:hover{background:#262c48}
+input,select{border:1.5px solid var(--line)!important;background:var(--soft)!important;border-radius:10px!important;font-size:16px!important}
+input:focus{border-color:var(--vio2)!important}
+/* lista de postos em cards */
+.hist ul{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(280px,1fr))}
+.hist li{background:var(--soft);border:0;border-radius:14px;padding:14px 16px;align-items:center}
+.pc-top{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.badge{font-size:11px;font-weight:700;padding:2px 8px;border-radius:6px;background:rgba(123,92,240,.22);color:#c6b8ff}
+.badge.t{background:rgba(102,216,208,.16);color:var(--tur)}
+.pc-name{font-size:16px;font-weight:700}
+.meta{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--mute)}
+.meta b{color:var(--ink);font-weight:600}
+.live{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:700;color:var(--tur)}
+.live::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--tur);animation:pl 1.4s infinite}
+@keyframes pl{50%{opacity:.3}}
+/* tela de medição */
+.now{border-left:0;border-radius:16px;background:linear-gradient(135deg,#1d2238,#161a2c);position:relative;overflow:hidden}
+.now::before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--line)}
+.now.on::before{background:linear-gradient(var(--tur),var(--vio2))}
+.now .t{font-weight:700}
+.cars button{border:0;background:var(--soft);border-radius:14px;min-height:92px}
+.cars button.run{box-shadow:0 8px 24px rgba(56,11,166,.45)}
+.semop{background:var(--soft);border-radius:14px}
+.semop button{border:0;background:var(--pn2);border-radius:10px}
+.semop button[aria-pressed=true]{background:var(--ink);color:#0f1222}
+.acts>*{border-radius:12px;font-weight:600}
+.stop{background:var(--pn2);color:var(--ink)}
+.copy,.end{border:0!important;background:var(--pn2)}
+.end{color:#ff8fb1}
+.res{border-top:0;background:var(--soft);border-radius:16px;padding:6px 16px 10px;margin-top:18px}
+td,th{border-bottom-color:var(--line)!important}
+.hist{border-top:0!important}.hist ul{border-top:0}
+/* sem faixa colorida na lateral dos cards */
+.now::before{display:none}
+.now,.now.on{border-left:0!important}
+.now.on{box-shadow:inset 0 0 0 1.5px rgba(102,216,208,.45),0 10px 30px rgba(46,230,214,.08)}
+.now .lbl{display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:600;padding:4px 10px;border-radius:20px;background:var(--pn2)}
+.now.on .lbl{color:var(--tur)}
+.now.on .lbl::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--tur);animation:pl 1.4s infinite}
+@media (min-width:900px){nav.tabs button[aria-current=page]{box-shadow:none}}
+#vDash .heat tbody tr.on th{box-shadow:none;color:var(--tur)}
+.kpi{border-left:0!important}
+</style>
 </main>
 
 <script>
@@ -403,10 +484,8 @@ let busy=false,retryT=null;
 function cloud(k){
   const el=document.getElementById('cloud');
   const n=pend.length;
-  el.textContent=!cfg.url?'⚠ Planilha não configurada — salvando só neste aparelho':
-    k==='err'?'⚠ Sem conexão com a planilha — '+n+' posto(s) aguardando envio':
-    k==='key'?'⚠ Chave errada — confira em Configurar planilha':
-    n?'⏳ Enviando para a planilha…':'✓ Salvo na planilha';
+  const tx=!cfg.url?'Planilha não configurada':k==='err'?'Offline — '+n+' pendente(s)':k==='key'?'Chave inválida':n?'Sincronizando…':'Sincronizado';
+  el.className=(!cfg.url||k==='err'||k==='key'||n)?'warn':'';el.innerHTML='<i></i>'+tx;
   el.style.color=(!cfg.url||k==='err'||k==='key')?'var(--amb)':n?'var(--mute)':'var(--tur)';
 }
 async function flush(){
@@ -509,7 +588,7 @@ function renderSetup(){
   const list=st.postos.slice().reverse();
   $('newBtn').hidden=!$('f').hidden;
   $('hist').innerHTML=list.length?'<ul>'+list.map(p=>
-    '<li><div><b>'+(p.uet?esc(p.uet)+' · ':'')+esc(p.name)+'</b><br><span>'+dmy(p.created)+' · '+p.recs.length+' ciclos'+(p.oper?' · Op.: '+esc(p.oper):'')+(p.crono?' · por '+esc(p.crono):'')+'</span>'+(p.run?'<br><span style="color:var(--tur);font-weight:700">● Medindo agora</span>':'')+'</div><button class="ghost" data-open="'+p.id+'" type="button">Abrir</button></li>').join('')+'</ul>':'<p class="empty">Nenhum posto medido ainda.</p>';
+    '<li><div><div class="pc-top">'+(p.uet?'<span class="badge">'+esc(p.uet)+'</span>':'')+(p.run?'<span class="live">Medindo</span>':'')+'</div><div class="pc-name">'+esc(p.name)+'</div><div class="meta"><span><b>'+p.recs.length+'</b> ciclos</span>'+(p.oper?'<span>Operador <b>'+esc(p.oper)+'</b></span>':'')+'<span>'+dmy(p.created)+'</span></div></div><button class="ghost" data-open="'+p.id+'" type="button">Abrir</button></li>').join('')+'</ul>':'<p class="empty">Nenhum posto medido ainda.</p>';
 }
 
 function render(){
@@ -517,8 +596,8 @@ function render(){
   const p=P();
   if(!p){renderSetup();return}
   $('setup').hidden=true;$('run').hidden=false;$('resBox').hidden=false;
-  $('pName').textContent=(p.uet?p.uet+' · ':'')+p.name;
-  $('pSub').textContent=(effTcy(p)?'TCY '+f(effTcy(p),0)+' cmin · ':'')+dmy(p.created)+(p.oper?' · Op.: '+p.oper:'')+(p.crono?' · por '+p.crono:'')+' · '+p.recs.length+' ciclos';
+  $('pName').innerHTML=(p.uet?'<span class="badge" style="font-size:13px;vertical-align:middle;margin-right:8px">'+esc(p.uet)+'</span>':'')+esc(p.name);
+  $('pSub').textContent=p.recs.length+' ciclos  —  '+(effTcy(p)?'TCY '+f(effTcy(p),0)+' cmin  —  ':'')+(p.oper?'operador '+p.oper+'  —  ':'')+dmy(p.created);
   const S=stats(p);
   $('cars').innerHTML=CARS.map((c,i)=>{
     const s=S[i];const on=p.run&&p.run.car===i;
