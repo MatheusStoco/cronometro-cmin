@@ -379,7 +379,7 @@ svg .bar2{cursor:pointer}
 :root{--bg:#0f1222;--soft:#161a2c;--line:#262c46;--mute:#8b90ad;--ink:#eef0f8;--pn2:#1d2238}
 body{background:var(--bg);font-size:15px}
 /* barra lateral (notebook) / barra superior + abas embaixo (celular) */
-header.brand{position:sticky;top:0;z-index:20;border-radius:0;margin:-16px -16px 0;padding:10px 16px;border-bottom:3px solid var(--tur);background:linear-gradient(90deg,#380BA6,#1F065E)}
+header.brand{position:sticky;top:0;z-index:20;border-radius:0;margin:calc(-16px - env(safe-area-inset-top)) -16px 0;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;border-bottom:3px solid var(--tur);background:linear-gradient(90deg,#380BA6,#1F065E)}
 header.brand img{height:28px}
 header.brand h1{font-size:15px;font-weight:700}
 header.brand span{font-size:11px}
@@ -699,7 +699,7 @@ $('end').addEventListener('click',()=>{
 });
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){render();if(!$('setup').hidden)pull();else flush();checkVer()}});
 /* Atualização automática: compara a versão deste arquivo com a publicada no site */
-const APP_VER='2026.12.20-1';
+const APP_VER='2026.12.20-2';
 async function checkVer(){
   try{
     const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;
