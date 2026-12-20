@@ -697,7 +697,21 @@ $('end').addEventListener('click',()=>{
   armedEnd=false;$('end').textContent='Encerrar posto';
   closeRun(p,Date.now());save(p);st.cur=null;saveLocal();render();
 });
-document.addEventListener('visibilitychange',()=>{if(!document.hidden){render();if(!$('setup').hidden)pull();else flush()}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){render();if(!$('setup').hidden)pull();else flush();checkVer()}});
+/* Atualização automática: compara a versão deste arquivo com a publicada no site */
+const APP_VER='2026.12.20-1';
+async function checkVer(){
+  try{
+    const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;
+    const v=(await r.json()).v;if(!v||v===APP_VER)return;
+    if(new URLSearchParams(location.search).get('v')===v)return; // já tentou esta versão: evita recarregar em loop
+    const go=()=>location.replace(location.pathname+'?v='+encodeURIComponent(v)+location.hash);
+    if(st.postos.some(p=>p.run)){ // medindo: não recarrega sozinho no meio do ciclo
+      let b=document.getElementById('upd');if(!b){b=document.createElement('button');b.id='upd';b.type='button';b.textContent='Nova versão disponível — toque para atualizar';b.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom));z-index:50;border:0;border-radius:12px;padding:12px 18px;font-weight:600;background:linear-gradient(135deg,#5A2BE0,#380BA6);color:#fff;box-shadow:0 8px 24px rgba(0,0,0,.4)';b.onclick=()=>{flush();go()};document.body.appendChild(b)}
+    }else go();
+  }catch(e){}
+}
+checkVer();
 const hmsg=t=>{$('hmsg').textContent=t;clearTimeout(hmsg.t);hmsg.t=setTimeout(()=>$('hmsg').textContent='',5000)};
 $('cfgBtn').addEventListener('click',()=>{$('cUrl').value=cfg.url;$('cKey').value=cfg.key;$('cfg').hidden=!$('cfg').hidden});
 $('cCancel').addEventListener('click',()=>{$('cfg').hidden=true});
