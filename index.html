@@ -81,6 +81,8 @@ input{width:100%;font-size:18px;padding:14px;border:2px solid var(--ink);border-
     <input id="uet" autocomplete="off" placeholder="Ex.: PK1" required style="text-transform:uppercase">
     <label for="posto">Nome do posto</label>
     <input id="posto" autocomplete="off" placeholder="Ex.: Mecânica 1 – Posto 12" required>
+    <label for="tcy">Tempo de ciclo padrão – TCY (cmin)</label>
+    <input id="tcy" autocomplete="off" inputmode="decimal" placeholder="Ex.: 120" required>
     <label for="oper">Operador (opcional)</label>
     <input id="oper" autocomplete="off" placeholder="Nome do operador">
     <label for="crono">Cronoanalista (quem está medindo)</label>
@@ -165,6 +167,8 @@ input{width:100%;font-size:18px;padding:14px;border:2px solid var(--ink);border-
     <input id="eOper" autocomplete="off">
     <label for="eCrono">Cronoanalista</label>
     <input id="eCrono" autocomplete="off" required>
+    <label for="eTcy">Tempo de ciclo padrão – TCY (cmin)</label>
+    <input id="eTcy" autocomplete="off" inputmode="decimal" placeholder="Ex.: 120">
     <div class="btnrow" style="margin-top:14px"><button class="primary" type="submit" style="min-height:52px;font-size:17px">Salvar</button><button class="ghost" id="eCancel" type="button">Cancelar</button></div>
   </form>
   <div class="now" id="now">
@@ -514,7 +518,7 @@ function render(){
   if(!p){renderSetup();return}
   $('setup').hidden=true;$('run').hidden=false;$('resBox').hidden=false;
   $('pName').textContent=(p.uet?p.uet+' · ':'')+p.name;
-  $('pSub').textContent=dmy(p.created)+(p.oper?' · Op.: '+p.oper:'')+(p.crono?' · por '+p.crono:'')+' · '+p.recs.length+' ciclos';
+  $('pSub').textContent=(effTcy(p)?'TCY '+f(effTcy(p),0)+' cmin · ':'')+dmy(p.created)+(p.oper?' · Op.: '+p.oper:'')+(p.crono?' · por '+p.crono:'')+' · '+p.recs.length+' ciclos';
   const S=stats(p);
   $('cars').innerHTML=CARS.map((c,i)=>{
     const s=S[i];const on=p.run&&p.run.car===i;
@@ -543,12 +547,22 @@ function tick(){
 
 const norm=t=>String(t||'').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ');
 let forceNew=false,dupId=null;
-$('f').addEventListener('input',()=>{$('dup').hidden=true;forceNew=false});
+$('f').addEventListener('input',e=>{$('dup').hidden=true;forceNew=false;
+  if(e.target.id==='tcy'){e.target.setCustomValidity('');e.target.dataset.auto='';return}
+  if((e.target.id==='uet'||e.target.id==='posto')&&(!$('tcy').value||$('tcy').dataset.auto)){const t=tcySug($('uet').value,$('posto').value);$('tcy').value=t?String(t).replace('.',','):'';$('tcy').dataset.auto=t?'1':''}});
+const numTcy=v=>{const n=parseFloat(String(v||'').replace(',','.'));return n>0&&n<100000?Math.round(n*10)/10:null};
+function tcySug(uet,name){
+  const p0={uet:String(uet||'').toUpperCase(),name:name||''};
+  const same=st.postos.filter(p=>p.tcy&&norm(p.uet)===norm(p0.uet)&&norm(p.name)===norm(p0.name)).sort((a,b)=>b.created-a.created)[0];if(same)return same.tcy;
+  const w=typeof staticOf==='function'?staticOf(p0):null;if(w)return w.base;
+  const u=st.postos.filter(p=>p.tcy&&norm(p.uet)===norm(p0.uet)).sort((a,b)=>b.created-a.created)[0];return u?u.tcy:null;
+}
 $('dupOpen').addEventListener('click',()=>{if(!dupId)return;$('dup').hidden=true;$('f').hidden=true;st.cur=dupId;saveLocal();render()});
 $('dupNew').addEventListener('click',()=>{forceNew=true;$('dup').hidden=true;$('f').requestSubmit()});
 $('f').addEventListener('submit',async e=>{
   e.preventDefault();
   const name=$('posto').value.trim();const uet=$('uet').value.trim().toUpperCase();const crono=$('crono').value.trim();if(!name||!uet||!crono)return;
+  const tcy=numTcy($('tcy').value);if(!tcy){$('tcy').focus();$('tcy').setCustomValidity('Informe o TCY em cmin (ex.: 120)');$('tcy').reportValidity();return}
   if(!forceNew){
     if(cfg.url){try{await pull()}catch(err){}}
     const ex=st.postos.filter(x=>norm(x.uet)===norm(uet)&&norm(x.name)===norm(name)).sort((a,b)=>b.created-a.created)[0];
@@ -560,9 +574,9 @@ $('f').addEventListener('submit',async e=>{
   }
   forceNew=false;
   try{localStorage.setItem('cmin-uet',uet);localStorage.setItem('cmin-crono',crono)}catch(e){}
-  const p={id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),uet,name,oper:$('oper').value.trim(),crono,created:Date.now(),recs:[],run:null};
+  const p={id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),uet,name,tcy,oper:$('oper').value.trim(),crono,created:Date.now(),recs:[],run:null};
   st.postos.push(p);st.cur=p.id;save();
-  $('posto').value='';$('oper').value='';$('uet').value=uet;$('crono').value=crono;$('f').hidden=true;
+  $('posto').value='';$('tcy').value='';$('tcy').dataset.auto='';$('oper').value='';$('uet').value=uet;$('crono').value=crono;$('f').hidden=true;
   render();
 });
 $('newBtn').addEventListener('click',()=>{$('f').hidden=false;renderSetup();$('uet').value||$('uet').focus()});
@@ -579,14 +593,14 @@ $('semop').addEventListener('click',e=>{
 });
 $('stop').addEventListener('click',()=>{const p=P();if(!p||!p.run)return;closeRun(p,Date.now());save();render();msg('Parado.')});
 $('back').addEventListener('click',()=>{$('ef').hidden=true;$('of').hidden=true;st.cur=null;saveLocal();render()});
-$('edit').addEventListener('click',()=>{const p=P();if(!p)return;$('of').hidden=true;$('eUet').value=p.uet||'';$('ePosto').value=p.name;$('eOper').value=p.oper||'';$('eCrono').value=p.crono||'';$('ef').hidden=!$('ef').hidden;if(!$('ef').hidden)$('ePosto').focus()});
+$('edit').addEventListener('click',()=>{const p=P();if(!p)return;$('of').hidden=true;$('eUet').value=p.uet||'';$('ePosto').value=p.name;$('eOper').value=p.oper||'';$('eCrono').value=p.crono||'';$('eTcy').value=(p.tcy||tcySug(p.uet,p.name)||'').toString().replace('.',',');$('ef').hidden=!$('ef').hidden;if(!$('ef').hidden)$('ePosto').focus()});
 $('eCancel').addEventListener('click',()=>{$('ef').hidden=true});
 $('opBtn').addEventListener('click',()=>{const p=P();if(!p)return;$('ef').hidden=true;$('oNew').value='';$('of').hidden=!$('of').hidden;if(!$('of').hidden)$('oNew').focus()});
 $('oCancel').addEventListener('click',()=>{$('of').hidden=true});
 $('of').addEventListener('submit',e=>{e.preventDefault();const p=P();if(!p)return;const no=$('oNew').value.trim();
   p.recs.forEach(r=>{if(r.op==null)r.op=p.oper||''});if(p.run&&p.run.op==null)p.run.op=p.oper||'';
   p.oper=no;save();$('of').hidden=true;render();msg(no?'Operador agora: '+no+' (a partir do próximo carro).':'Operador em branco a partir do próximo carro.')});
-$('ef').addEventListener('submit',e=>{e.preventDefault();const p=P();if(!p)return;const u=$('eUet').value.trim().toUpperCase(),n=$('ePosto').value.trim();if(!u||!n)return;const no=$('eOper').value.trim();if(no!==(p.oper||'')){p.recs.forEach(r=>{if(r.op==null)r.op=p.oper||''});if(p.run&&p.run.op==null)p.run.op=p.oper||''}p.uet=u;p.name=n;p.oper=no;p.crono=$('eCrono').value.trim()||p.crono;save();$('ef').hidden=true;render();msg('Posto atualizado.')});
+$('ef').addEventListener('submit',e=>{e.preventDefault();const p=P();if(!p)return;const u=$('eUet').value.trim().toUpperCase(),n=$('ePosto').value.trim();if(!u||!n)return;const no=$('eOper').value.trim();if(no!==(p.oper||'')){p.recs.forEach(r=>{if(r.op==null)r.op=p.oper||''});if(p.run&&p.run.op==null)p.run.op=p.oper||''}p.uet=u;p.name=n;p.oper=no;p.crono=$('eCrono').value.trim()||p.crono;const tc=numTcy($('eTcy').value);if(tc)p.tcy=tc;save();$('ef').hidden=true;render();msg('Posto atualizado.')});
 $('log').addEventListener('click',e=>{
   const b=e.target.closest('[data-del]');if(!b)return;
   if(b.dataset.armed){const p=P();p.recs.splice(+b.dataset.del,1);save();render();msg('Ciclo apagado.');return}
@@ -646,8 +660,25 @@ const META=5; // ciclos por carro para a média ser confiável
 const SUSP=.2; // ciclo abaixo de 20% do TCY = provável toque sem querer
 const nk=s=>String(s||'').toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/PICKING\s*MECANICO/g,'').replace(/[^A-Z0-9]/g,'');
 const WAB=[];const ALIAS={};
-PAINEIS.forEach(g=>g.postos.forEach(([w,al])=>{const o={painel:g.p,wab:w,tcy:g.tcy,key:g.p+' '+w};WAB.push(o);[w,...(al||[])].forEach(a=>{ALIAS[nk(a)]=o})}));
-const wabOf=p=>ALIAS[nk(p.name)]||null;
+PAINEIS.forEach(g=>g.postos.forEach(([w,al])=>{const o={painel:g.p,wab:w,tcy:g.tcy,base:g.tcy,key:g.p+' '+w};WAB.push(o);[w,...(al||[])].forEach(a=>{ALIAS[nk(a)]=o})}));
+const UET_FIXAS=['','PK1','PTAV','PTAR','TA9','BERCO'];
+const staticOf=p=>UET_FIXAS.includes(nk(p.uet))?ALIAS[nk(p.name)]||null:null;
+let DYN={};
+function wabOf(p){
+  const s0=staticOf(p);if(s0){if(p.tcy&&(!s0._t||p.created>s0._t)){s0.tcy=p.tcy;s0._t=p.created}return s0}
+  const u=String(p.uet||'Sem UET').toUpperCase(),k=u+'|'+nk(p.name);
+  let o=DYN[k];if(!o)o=DYN[k]={painel:u,wab:p.name,tcy:null,key:u+' '+p.name,dyn:true};
+  if(p.tcy&&(!o._t||p.created>=o._t)){o.tcy=p.tcy;o._t=p.created}
+  return o;
+}
+function refreshW(){DYN={};WAB.forEach(o=>{o.tcy=o.base;o._t=0});st.postos.forEach(wabOf)}
+function grupos(){
+  const G=PAINEIS.map(g=>({p:g.p,itens:WAB.filter(o=>o.painel===g.p)}));
+  Object.values(DYN).forEach(o=>{let g=G.find(x=>x.p===o.painel);if(!g)G.push(g={p:o.painel,itens:[],dyn:true});g.itens.push(o)});
+  return G;
+}
+const effTcy=p=>{try{return wabOf(p).tcy}catch(e){return p.tcy||null}};
+const pctS=o=>o==null?'—':pct(o);
 const turnoOf=t=>{const d=new Date(t),m=d.getHours()*60+d.getMinutes();return m>=340&&m<860?'1T':m>=860&&m<1372?'2T':'3T'};
 let view='crono';try{view=localStorage.getItem('cmin-view')||'crono'}catch(e){}
 const flt={painel:'',per:'',turno:'',q:'',sus:false,sel:null};
@@ -656,7 +687,7 @@ function allRecs(){
   const out=[];
   st.postos.forEach(p=>{const w=wabOf(p);p.recs.forEach((r,k)=>{
     const c=cm(r.ms);
-    out.push({p,w,r,k,car:r.car,cmin:c,start:r.start,turno:turnoOf(r.start),op:opOf(p,r),susp:w?c<w.tcy*SUSP:false});
+    out.push({p,w,r,k,car:r.car,cmin:c,start:r.start,turno:turnoOf(r.start),op:opOf(p,r),susp:w&&w.tcy?c<w.tcy*SUSP:false});
   })});
   return out;
 }
@@ -667,10 +698,10 @@ function setView(v){
   if(v!=='crono'){renderViews();pull()}else render();
   window.scrollTo(0,0);
 }
-function renderViews(){if(view==='plan')renderPlan();else if(view==='dash')renderDash()}
+function renderViews(){refreshW();if(view==='plan')renderPlan();else if(view==='dash')renderDash()}
 function filtBar(id,opts){
   const sel=(k,lbl,list)=>'<label>'+lbl+'<select data-f="'+k+'">'+list.map(([v,t])=>'<option value="'+v+'"'+(flt[k]===v?' selected':'')+'>'+t+'</option>').join('')+'</select></label>';
-  $(id).innerHTML=sel('painel','Painel',[['','Todos'],...PAINEIS.map(g=>[g.p,g.p]),...(opts.outros?[['outros','Fora dos painéis']]:[])])+
+  $(id).innerHTML=sel('painel','Painel',[['','Todos'],...grupos().map(g=>[g.p,g.p])])+
     sel('per','Período',[['','Tudo'],['hoje','Hoje'],['7d','Últimos 7 dias']])+
     sel('turno','Turno',[['','Todos'],['1T','1T'],['2T','2T'],['3T','3T']])+
     (opts.busca?'<label class="grow">Buscar<input data-f="q" value="'+esc(flt.q)+'" placeholder="Posto, carro, operador…"></label><label class="chk"><input type="checkbox" data-f="sus"'+(flt.sus?' checked':'')+'> Só suspeitos</label>':'');
@@ -714,20 +745,19 @@ function csv(){
 /* ---------- DASHBOARD ---------- */
 function dashData(){
   const R=allRecs().filter(x=>x.w&&!x.susp&&inPer(x.start)&&(!flt.turno||x.turno===flt.turno));
-  const G=PAINEIS.filter(g=>!flt.painel||g.p===flt.painel);
+  const G=grupos().filter(g=>!flt.painel||g.p===flt.painel);
   const rows=[];
-  G.forEach(g=>g.postos.forEach(([w])=>{
-    const W=WAB.find(o=>o.painel===g.p&&o.wab===w);
+  G.forEach(g=>g.itens.forEach(W=>{
     const apps=st.postos.filter(p=>wabOf(p)===W);
     const off=new Set();apps.forEach(p=>(p.semOp||[]).forEach(i=>off.add(i)));
     const rr=R.filter(x=>x.w===W);
     const cars=CARS.map((c,i)=>{const v=rr.filter(x=>x.car===i).map(x=>x.cmin);const n=v.length;const avg=n?v.reduce((a,b)=>a+b,0)/n:null;
-      const sd=n>1?Math.sqrt(v.reduce((a,b)=>a+(b-avg)**2,0)/(n-1)):null;return {i,n,avg,sd,mn:n?Math.min(...v):null,mx:n?Math.max(...v):null,off:off.has(i),occ:avg!=null?avg/W.tcy:null}});
+      const sd=n>1?Math.sqrt(v.reduce((a,b)=>a+(b-avg)**2,0)/(n-1)):null;return {i,n,avg,sd,mn:n?Math.min(...v):null,mx:n?Math.max(...v):null,off:off.has(i),occ:avg!=null&&W.tcy?avg/W.tcy:null}});
     const v=rr.map(x=>x.cmin);const n=v.length;const avg=n?v.reduce((a,b)=>a+b,0)/n:null;
     const sd=n>1?Math.sqrt(v.reduce((a,b)=>a+(b-avg)**2,0)/(n-1)):null;
     const worst=cars.filter(c=>c.avg!=null).sort((a,b)=>b.avg-a.avg)[0]||null;
     const allOff=!n&&off.size>0;
-    const status=allOff?'semop':!n?'falta':worst.occ>1?'acima':worst.occ>.9?'limite':'ok';
+    const status=allOff?'semop':!n?'falta':worst.occ==null?'semtcy':worst.occ>1?'acima':worst.occ>.9?'limite':'ok';
     const ops={};rr.forEach(x=>{const k=x.op||'(sem nome)';(ops[k]=ops[k]||[]).push(x.cmin)});
     const cc=cars.filter(c=>c.n>1&&c.avg);const cvw=cc.length?cc.reduce((a,c)=>a+c.sd/c.avg*c.n,0)/cc.reduce((a,c)=>a+c.n,0):null;
     rows.push({W,apps,rr,n,avg,sd,cv:cvw,mn:n?Math.min(...v):null,mx:n?Math.max(...v):null,cars,worst,status,ops,low:cars.filter(c=>c.n>0&&c.n<META).length});
@@ -751,7 +781,7 @@ function renderDash(){
   filtBar('dFil',{});
   const {rows,R}=dashData();
   const med=rows.filter(r=>r.n),falta=rows.filter(r=>r.status==='falta'),semop=rows.filter(r=>r.status==='semop'),acima=rows.filter(r=>r.status==='acima');
-  const occs=med.map(r=>r.worst.occ).sort((a,b)=>a-b);
+  const occs=med.filter(r=>r.worst&&r.worst.occ!=null).map(r=>r.worst.occ).sort((a,b)=>a-b);
   const susp=allRecs().filter(x=>x.susp&&passP(x.w)&&inPer(x.start)).length;
   const lowCars=rows.reduce((a,r)=>a+r.low,0);
   const d0=new Date();d0.setHours(0,0,0,0);const hoje=R.filter(x=>x.start>=d0.getTime()).length;
@@ -763,7 +793,7 @@ function renderDash(){
   $('dP2').innerHTML=pill('!','d','Amostra curta','carro×posto com menos de '+META+' ciclos',lowCars,lowCars?'md':'ok')+pill('~','b','Ciclos suspeitos','abaixo de 20% do TCY · fora da conta',susp,susp?'md':'ok');
 
   // Barras verticais: ocupação do carro mais lento por posto
-  {const L=rows.filter(r=>r.n);const W_=Math.max(cw('dBars'),L.length*38+50),H_=270,pl=36,pt=22,pb=34,cap=3;
+  {const L=rows.filter(r=>r.n&&r.worst&&r.worst.occ!=null);const W_=Math.max(cw('dBars'),L.length*38+50),H_=270,pl=36,pt=22,pb=34,cap=3;
    const top=Math.min(cap,Math.max(1.25,...L.map(r=>r.worst.occ)));const Y=v=>pt+(H_-pt-pb)*(1-Math.min(v,top)/top);
    const bw=(W_-pl-8)/Math.max(1,L.length);
    let s='<svg class="ch" viewBox="0 0 '+W_+' '+H_+'" width="'+W_+'" height="'+H_+'"><defs><linearGradient id="gB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2EE6D6"/><stop offset="1" stop-color="#7B5CF0"/></linearGradient><linearGradient id="gH" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FF8FB1"/><stop offset="1" stop-color="#9B3CF0"/></linearGradient></defs>';
@@ -778,52 +808,52 @@ function renderDash(){
 
   // Donuts
   const cnt=k=>rows.filter(r=>r.status===k).length;
-  $('dDon1').innerHTML=donut([{l:'Dentro do TCY',v:cnt('ok'),c:'#2EE6D6'},{l:'Perto do limite (90–100%)',v:cnt('limite'),c:'#F5C15C'},{l:'Acima do TCY',v:cnt('acima'),c:'#FF5C8A'},{l:'Sem operação',v:cnt('semop'),c:'#6b7194'},{l:'Falta medir',v:cnt('falta'),c:'#9aa0c0',dash:1}],rows.length,'postos');
+  $('dDon1').innerHTML=donut([{l:'Dentro do TCY',v:cnt('ok'),c:'#2EE6D6'},{l:'Perto do limite (90–100%)',v:cnt('limite'),c:'#F5C15C'},{l:'Acima do TCY',v:cnt('acima'),c:'#FF5C8A'},{l:'Sem operação',v:cnt('semop'),c:'#6b7194'},...(cnt('semtcy')?[{l:'Sem TCY cadastrado',v:cnt('semtcy'),c:'#c9cde0'}]:[]),{l:'Falta medir',v:cnt('falta'),c:'#9aa0c0',dash:1}],rows.length,'postos');
   $('dDon2').innerHTML=donut(CARS.map((c,i)=>({l:c.n,v:R.filter(x=>x.car===i).length,c:COLC[i]})),R.length,'ciclos');
 
   // Mapa de calor
   $('dHeat').innerHTML='<table class="heat"><thead><tr><th>Posto</th>'+CARS.map(c=>'<th>'+c.n+'</th>').join('')+'<th>Pior</th></tr></thead><tbody>'+
     rows.map(r=>'<tr data-sel="'+r.W.key+'"'+(flt.sel===r.W.key?' class="on"':'')+'><th><b>'+r.W.wab+'</b> <span class="mu">'+r.W.painel+'</span></th>'+
-      r.cars.map(c=>c.off?'<td class="off">sem op</td>':c.n?'<td class="'+occCls(c.occ)+'"><b>'+pct(c.occ)+'</b><small>'+f(c.avg,0)+' · '+c.n+'×'+(c.n<META?' !':'')+'</small></td>':'<td class="na">—</td>').join('')+
-      '<td class="'+(r.worst?occCls(r.worst.occ):'na')+'">'+(r.worst?'<b>'+pct(r.worst.occ)+'</b>':r.status==='semop'?'sem op':'—')+'</td></tr>').join('')+'</tbody></table>';
+      r.cars.map(c=>c.off?'<td class="off">sem op</td>':c.n?'<td class="'+occCls(c.occ)+'"><b>'+(c.occ==null?f(c.avg,0):pct(c.occ))+'</b><small>'+f(c.avg,0)+' · '+c.n+'×'+(c.n<META?' !':'')+'</small></td>':'<td class="na">—</td>').join('')+
+      '<td class="'+(r.worst?occCls(r.worst.occ):'na')+'">'+(r.worst?'<b>'+(r.worst.occ==null?'sem TCY':pct(r.worst.occ))+'</b>':r.status==='semop'?'sem op':'—')+'</td></tr>').join('')+'</tbody></table>';
 
   // Variação
   const vr=med.filter(r=>r.cv!=null).sort((a,b)=>(b.cv||0)-(a.cv||0));
   const vmax=Math.max(...vr.map(r=>r.mx),150);
-  $('dVar').innerHTML=vr.length?vr.map(r=>'<div class="rk" data-sel="'+r.W.key+'"><span class="rl"><b>'+r.W.wab+'</b> <span class="mu">'+r.W.painel+'</span></span><span class="rb rng"><i style="left:'+(r.mn/vmax*100)+'%;width:'+Math.max(1,(r.mx-r.mn)/vmax*100)+'%"></i><u style="left:'+(r.avg/vmax*100)+'%"></u><em style="left:'+(r.W.tcy/vmax*100)+'%"></em></span><span class="rv"><b class="'+(r.cv>.3?'thi':r.cv>.15?'tmd':'')+'">'+pct(r.cv)+'</b></span></div>').join('')+'<p class="leg">Faixa = menor e maior ciclo · ponto = média · linha rosa = TCY. % = variação dentro do mesmo carro; acima de 30% vale conferir os ciclos.</p>':'<p class="empty">Precisa de 2 ou mais ciclos do mesmo carro.</p>';
+  $('dVar').innerHTML=vr.length?vr.map(r=>'<div class="rk" data-sel="'+r.W.key+'"><span class="rl"><b>'+r.W.wab+'</b> <span class="mu">'+r.W.painel+'</span></span><span class="rb rng"><i style="left:'+(r.mn/vmax*100)+'%;width:'+Math.max(1,(r.mx-r.mn)/vmax*100)+'%"></i><u style="left:'+(r.avg/vmax*100)+'%"></u>'+(r.W.tcy?'<em style="left:'+(r.W.tcy/vmax*100)+'%"></em>':'')+'</span><span class="rv"><b class="'+(r.cv>.3?'thi':r.cv>.15?'tmd':'')+'">'+pct(r.cv)+'</b></span></div>').join('')+'<p class="leg">Faixa = menor e maior ciclo · ponto = média · linha rosa = TCY. % = variação dentro do mesmo carro; acima de 30% vale conferir os ciclos.</p>':'<p class="empty">Precisa de 2 ou mais ciclos do mesmo carro.</p>';
 
   // Detalhe do posto: linha suave com área
-  const rk=med.slice().sort((a,b)=>b.worst.occ-a.worst.occ);
-  const sel=rows.find(r=>r.W.key===flt.sel)||rk.find(r=>r.n>=5)||rk[0]||null;
+  const rk=med.filter(r=>r.worst&&r.worst.occ!=null).sort((a,b)=>b.worst.occ-a.worst.occ);
+  const sel=rows.find(r=>r.W.key===flt.sel)||rk.find(r=>r.n>=5)||rk[0]||med[0]||null;
   if(!sel){$('dDet').innerHTML='<div class="pnh"><h3>Detalhe do posto</h3></div><p class="empty">Selecione um posto.</p>';}
   else{
     flt.sel=sel.W.key;
     const pts=sel.rr.slice().sort((a,b)=>a.start-b.start);
     const W_=Math.max(300,cw('dDet')-36),H_=230,pl=40,pr=12,pt=30,pb=22;
-    const ymax=Math.max(sel.W.tcy*1.3,...pts.map(x=>x.cmin))*1.08;const step=[25,50,100,200,250,500].find(s=>ymax/s<=5)||1000;
+    const ymax=Math.max((sel.W.tcy||0)*1.3,...pts.map(x=>x.cmin))*1.08;const step=[25,50,100,200,250,500].find(s=>ymax/s<=5)||1000;
     const X=i=>pl+(pts.length<2?(W_-pl-pr)/2:i*(W_-pl-pr)/(pts.length-1)),Y=v=>pt+(H_-pt-pb)*(1-v/ymax);
     let s='<svg class="ch" viewBox="0 0 '+W_+' '+H_+'" width="'+W_+'" height="'+H_+'" role="img" aria-label="Ciclos do posto em sequência"><defs><linearGradient id="gA" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7B5CF0" stop-opacity=".55"/><stop offset="1" stop-color="#2EE6D6" stop-opacity=".02"/></linearGradient><filter id="glw"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>';
     for(let v=0;v<=ymax;v+=step)s+='<line class="g" x1="'+pl+'" x2="'+(W_-pr)+'" y1="'+Y(v)+'" y2="'+Y(v)+'"/><text class="t" x="'+(pl-6)+'" y="'+(Y(v)+4)+'" text-anchor="end">'+v+'</text>';
     const P=pts.map((x,i)=>[X(i),Y(x.cmin)]);
     if(P.length>1){const d=smooth(P);s+='<path d="'+d+' L'+P[P.length-1][0]+','+Y(0)+' L'+P[0][0]+','+Y(0)+' Z" fill="url(#gA)"/><path d="'+d+'" fill="none" stroke="#8fb8ff" stroke-width="2.2" filter="url(#glw)"/>'}
-    s+='<line class="tcy2" x1="'+pl+'" x2="'+(W_-pr)+'" y1="'+Y(sel.W.tcy)+'" y2="'+Y(sel.W.tcy)+'"/><text class="t" x="'+(W_-pr)+'" y="'+(Y(sel.W.tcy)-6)+'" text-anchor="end" style="fill:#FF8FB1">TCY '+sel.W.tcy+'</text>';
+    if(sel.W.tcy)s+='<line class="tcy2" x1="'+pl+'" x2="'+(W_-pr)+'" y1="'+Y(sel.W.tcy)+'" y2="'+Y(sel.W.tcy)+'"/><text class="t" x="'+(W_-pr)+'" y="'+(Y(sel.W.tcy)-6)+'" text-anchor="end" style="fill:#FF8FB1">TCY '+sel.W.tcy+'</text>';
     pts.forEach((x,i)=>{s+='<circle cx="'+P[i][0]+'" cy="'+P[i][1]+'" r="5" fill="'+COLC[x.car]+'" stroke="#161a2c" stroke-width="2"><title>'+carOf(x.car).n+' · '+f(x.cmin,1)+' cmin · '+dmy(x.start)+' '+hhmm(x.start)+(x.op?' · '+esc(x.op):'')+'</title></circle>'});
     if(pts.length){const mi=pts.reduce((m,x,i)=>x.cmin>pts[m].cmin?i:m,0);const tx=Math.min(Math.max(P[mi][0],pl+44),W_-pr-44),ty=P[mi][1]-26;
       s+='<rect x="'+(tx-44)+'" y="'+(ty-11)+'" width="88" height="20" rx="5" fill="#C86DD7"/><text x="'+tx+'" y="'+(ty+3)+'" text-anchor="middle" style="font:600 11px Montserrat,system-ui;fill:#fff">Máx = '+f(pts[mi].cmin,0)+'</text>'}
     s+='</svg>';
     const opsT=Object.entries(sel.ops).map(([k,v])=>[k,v.length,v.reduce((a,b)=>a+b,0)/v.length]).sort((a,b)=>b[2]-a[2]);
-    $('dDet').innerHTML='<div class="pnh"><div><h3>'+sel.W.painel+' · '+sel.W.wab+' <span class="mu" style="font-size:12px">ciclos em sequência</span></h3><p class="mu" style="margin:2px 0 0;font-size:12px">'+(sel.apps.map(p=>esc(p.name)).join(', ')||'não medido')+' · TCY '+sel.W.tcy+' cmin · '+sel.n+' ciclos válidos</p></div>'+
+    $('dDet').innerHTML='<div class="pnh"><div><h3>'+sel.W.painel+' · '+sel.W.wab+' <span class="mu" style="font-size:12px">ciclos em sequência</span></h3><p class="mu" style="margin:2px 0 0;font-size:12px">'+(sel.apps.map(p=>esc(p.name)).join(', ')||'não medido')+' · '+(sel.W.tcy?'TCY '+f(sel.W.tcy,0)+' cmin':'sem TCY cadastrado')+' · '+sel.n+' ciclos válidos</p></div>'+
       (sel.apps[0]?'<button class="ghost sm" data-open="'+sel.apps[0].id+'" type="button">Abrir no cronômetro</button>':'')+'</div>'+
       (pts.length?'<div class="scroll">'+s+'</div><div class="lg" style="margin:4px 0 8px">'+CARS.map((c,i)=>sel.cars[i].n?'<span><i style="background:'+COLC[i]+';border-radius:50%;margin-right:2px"></i> '+c.n+'</span>':'').join('')+'</div>':'<p class="empty">Sem ciclos com esses filtros.</p>')+
       '<div class="det2"><table class="grid"><thead><tr><th>Carro</th><th class="r">Ciclos</th><th class="r">Média</th><th class="r">Desvio</th><th class="r">Mín–máx</th><th class="r">% TCY</th></tr></thead><tbody>'+
-      sel.cars.map(c=>c.off?'<tr><td>'+carOf(c.i).n+'</td><td colspan="5" class="mu">sem operação nesse posto</td></tr>':c.n?'<tr><td>'+carOf(c.i).n+'</td><td class="r">'+c.n+(c.n<META?' <span class="tmd">!</span>':'')+'</td><td class="r"><b>'+f(c.avg,1)+'</b></td><td class="r">'+(c.sd!=null?f(c.sd,1):'—')+'</td><td class="r">'+f(c.mn,0)+'–'+f(c.mx,0)+'</td><td class="r"><b class="t'+occCls(c.occ)+'">'+pct(c.occ)+'</b></td></tr>':'').join('')+'</tbody></table>'+
+      sel.cars.map(c=>c.off?'<tr><td>'+carOf(c.i).n+'</td><td colspan="5" class="mu">sem operação nesse posto</td></tr>':c.n?'<tr><td>'+carOf(c.i).n+'</td><td class="r">'+c.n+(c.n<META?' <span class="tmd">!</span>':'')+'</td><td class="r"><b>'+f(c.avg,1)+'</b></td><td class="r">'+(c.sd!=null?f(c.sd,1):'—')+'</td><td class="r">'+f(c.mn,0)+'–'+f(c.mx,0)+'</td><td class="r"><b class="t'+occCls(c.occ)+'">'+pctS(c.occ)+'</b></td></tr>':'').join('')+'</tbody></table>'+
       (opsT.length>1||(opsT[0]&&opsT[0][0]!=='(sem nome)')?'<table class="grid"><thead><tr><th>Operador</th><th class="r">Ciclos</th><th class="r">Média</th></tr></thead><tbody>'+opsT.map(o=>'<tr><td>'+esc(o[0])+'</td><td class="r">'+o[1]+'</td><td class="r"><b>'+f(o[2],1)+'</b></td></tr>').join('')+'</tbody></table>':'')+'</div>';
   }
 
   // Cobertura
-  $('dCov').innerHTML=PAINEIS.filter(g=>!flt.painel||g.p===flt.painel).map(g=>{
-    const rs=rows.filter(r=>r.W.painel===g.p);const ok=rs.filter(r=>r.status!=='falta').length;
-    return '<div class="cov"><div class="covh"><b>'+g.p+'</b><span>'+ok+' de '+rs.length+' · TCY '+g.tcy+'</span></div><div class="bar"><i style="width:'+(rs.length?ok/rs.length*100:0)+'%"></i></div><div class="chips">'+
+  $('dCov').innerHTML=grupos().filter(g=>!flt.painel||g.p===flt.painel).map(g=>{
+    const rs=rows.filter(r=>r.W.painel===g.p);const ts=[...new Set(rs.map(r=>r.W.tcy).filter(Boolean))];const ok=rs.filter(r=>r.status!=='falta').length;
+    return '<div class="cov"><div class="covh"><b>'+g.p+'</b><span>'+ok+' de '+rs.length+' · '+(ts.length===1?'TCY '+f(ts[0],0):ts.length?'TCY por posto':'sem TCY')+'</span></div><div class="bar"><i style="width:'+(rs.length?ok/rs.length*100:0)+'%"></i></div><div class="chips">'+
       rs.map(r=>'<span class="chip '+r.status+'" data-sel="'+r.W.key+'">'+r.W.wab+'</span>').join('')+'</div></div>'}).join('');
 }
 document.addEventListener('click',e=>{
