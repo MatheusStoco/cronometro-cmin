@@ -81,8 +81,12 @@ input{width:100%;font-size:18px;padding:14px;border:2px solid var(--ink);border-
     <input id="uet" list="uetList" autocomplete="off" placeholder="Escolha ou digite (ex.: PK1)" required style="text-transform:uppercase"><datalist id="uetList"></datalist>
     <label for="posto">Nome do posto</label>
     <input id="posto" autocomplete="off" placeholder="Ex.: Mecânica 1 – Posto 12" required>
-    <label for="tcy">Tempo de ciclo padrão – TCY (cmin)</label>
-    <input id="tcy" autocomplete="off" inputmode="decimal" placeholder="Ex.: 120" required>
+    <div id="tcyBox">
+      <p id="tcyInfo" class="tcyinfo" hidden></p>
+      <label class="tcychk" id="tcyChkL" hidden><input type="checkbox" id="tcyDif"> Este posto tem um tempo de ciclo diferente</label>
+      <div id="tcyWrap"><label for="tcy" id="tcyLbl">Tempo de ciclo padrão – TCY (cmin)</label>
+      <input id="tcy" autocomplete="off" inputmode="decimal" placeholder="Ex.: 120" required></div>
+    </div>
     <label for="oper">Operador (opcional)</label>
     <input id="oper" autocomplete="off" placeholder="Nome do operador">
     <label for="crono">Cronoanalista (quem está medindo)</label>
@@ -445,6 +449,10 @@ input:focus{border-color:var(--vio2)!important}
 td,th{border-bottom-color:var(--line)!important}
 .hist{border-top:0!important}.hist ul{border-top:0}
 /* sem faixa colorida na lateral dos cards */
+.tcyinfo{margin:14px 0 6px;font-size:14px;color:var(--mute)}.tcyinfo b{color:var(--ink)}
+.tcychk{display:flex;align-items:center;gap:10px;margin:6px 0 0;font-size:14px;color:var(--ink);font-weight:500}
+.tcychk input{width:20px;height:20px;accent-color:var(--vio2);margin:0}
+
 .now::before{display:none}
 .now,.now.on{border-left:0!important}
 .now.on{box-shadow:inset 0 0 0 1.5px rgba(102,216,208,.45),0 10px 30px rgba(46,230,214,.08)}
@@ -628,13 +636,22 @@ const norm=t=>String(t||'').trim().toLowerCase().normalize('NFD').replace(/[\u03
 let forceNew=false,dupId=null;
 $('f').addEventListener('input',e=>{$('dup').hidden=true;forceNew=false;
   if(e.target.id==='tcy'){e.target.setCustomValidity('');e.target.dataset.auto='';return}
-  if((e.target.id==='uet'||e.target.id==='posto')&&(!$('tcy').value||$('tcy').dataset.auto)){const t=tcySug($('uet').value,$('posto').value);$('tcy').value=t?String(t).replace('.',','):'';$('tcy').dataset.auto=t?'1':''}});
+  if(e.target.id==='tcyDif'){if(e.target.checked){$('tcy').value='';$('tcy').dataset.auto=''}updTcy();if(e.target.checked)$('tcy').focus();return}
+  if(e.target.id==='uet'||e.target.id==='posto')updTcy()});
+function updTcy(){
+  const sug=tcySug($('uet').value,$('posto').value),dif=$('tcyDif').checked;
+  $('tcyInfo').hidden=$('tcyChkL').hidden=!sug;
+  if(sug){$('tcyInfo').innerHTML='Tempo de ciclo: <b>'+String(sug).replace('.',',')+' cmin</b> (padrão)';
+    $('tcyWrap').hidden=!dif;$('tcyLbl').textContent='Tempo de ciclo deste posto – TCY (cmin)';
+    if(!dif){$('tcy').value=String(sug).replace('.',',');$('tcy').dataset.auto='1'}}
+  else{$('tcyWrap').hidden=false;$('tcyLbl').textContent='Tempo de ciclo padrão desta UET – TCY (cmin)';if($('tcy').dataset.auto){$('tcy').value='';$('tcy').dataset.auto=''}}
+}
 const numTcy=v=>{const n=parseFloat(String(v||'').replace(',','.'));return n>0&&n<100000?Math.round(n*10)/10:null};
 function tcySug(uet,name){
   const p0={uet:String(uet||'').toUpperCase(),name:name||''};
   const same=st.postos.filter(p=>p.tcy&&norm(p.uet)===norm(p0.uet)&&norm(p.name)===norm(p0.name)).sort((a,b)=>b.created-a.created)[0];if(same)return same.tcy;
   const w=typeof staticOf==='function'?staticOf(p0):null;if(w)return w.base;
-  const u=st.postos.filter(p=>p.tcy&&norm(p.uet)===norm(p0.uet)).sort((a,b)=>b.created-a.created)[0];if(u)return u.tcy;
+  const u=st.postos.filter(p=>p.tcy&&!p.tcyDif&&norm(p.uet)===norm(p0.uet)).sort((a,b)=>b.created-a.created)[0];if(u)return u.tcy;
   try{const m=JSON.parse(localStorage.getItem('cmin-uet-tcy')||'{}');if(m[norm(p0.uet)])return m[norm(p0.uet)]}catch(e){}
   return nk(p0.uet)==='PK1'?120:null;
 }
@@ -654,14 +671,14 @@ $('f').addEventListener('submit',async e=>{
     }
   }
   forceNew=false;
-  try{localStorage.setItem('cmin-uet',uet);localStorage.setItem('cmin-crono',crono);const m=JSON.parse(localStorage.getItem('cmin-uet-tcy')||'{}');m[norm(uet)]=tcy;localStorage.setItem('cmin-uet-tcy',JSON.stringify(m))}catch(e){}
-  const p={id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),uet,name,tcy,oper:$('oper').value.trim(),crono,created:Date.now(),recs:[],run:null};
+  try{localStorage.setItem('cmin-uet',uet);localStorage.setItem('cmin-crono',crono);if(!$('tcyDif').checked||$('tcyChkL').hidden){const m=JSON.parse(localStorage.getItem('cmin-uet-tcy')||'{}');m[norm(uet)]=tcy;localStorage.setItem('cmin-uet-tcy',JSON.stringify(m))}}catch(e){}
+  const p={id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),uet,name,tcy,...($('tcyDif').checked&&!$('tcyChkL').hidden?{tcyDif:true}:{}),oper:$('oper').value.trim(),crono,created:Date.now(),recs:[],run:null};
   st.postos.push(p);st.cur=p.id;save();
-  $('posto').value='';$('tcy').value='';$('tcy').dataset.auto='';$('oper').value='';$('uet').value=uet;$('crono').value=crono;$('f').hidden=true;
+  $('posto').value='';$('tcy').value='';$('tcy').dataset.auto='';$('tcyDif').checked=false;$('oper').value='';$('uet').value=uet;$('crono').value=crono;$('f').hidden=true;
   render();
 });
 function fillUets(){const u=[...new Set(st.postos.map(p=>String(p.uet||'').toUpperCase()).filter(Boolean))].sort();$('uetList').innerHTML=u.map(x=>'<option value="'+esc(x)+'">').join('')}
-function autoTcy(){if($('tcy').value&&!$('tcy').dataset.auto)return;const t=tcySug($('uet').value,$('posto').value);$('tcy').value=t?String(t).replace('.',','):'';$('tcy').dataset.auto=t?'1':''}
+function autoTcy(){updTcy()}
 $('newBtn').addEventListener('click',()=>{$('f').hidden=false;fillUets();autoTcy();renderSetup();$('uet').value||$('uet').focus()});
 $('uet').addEventListener('change',autoTcy);
 $('fCancel').addEventListener('click',()=>{$('f').hidden=true;renderSetup()});
@@ -704,7 +721,7 @@ $('end').addEventListener('click',()=>{
 });
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){render();if(!$('setup').hidden)pull();else flush();checkVer()}});
 /* Atualização automática: compara a versão deste arquivo com a publicada no site */
-const APP_VER='2026.12.20-3';
+const APP_VER='2026.12.20-4';
 async function checkVer(){
   try{
     const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;
