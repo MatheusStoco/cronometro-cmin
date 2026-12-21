@@ -726,7 +726,7 @@ $('end').addEventListener('click',()=>{
 });
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){render();if(!$('setup').hidden)pull();else flush();checkVer()}});
 /* Atualização automática: compara a versão deste arquivo com a publicada no site */
-const APP_VER='2026.12.21-2';
+const APP_VER='2026.12.21-3';
 async function checkVer(){
   try{
     const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;
@@ -785,13 +785,13 @@ const UET_FIXAS=['','PK1','PTAV','PTAR','TA9','BERCO'];
 const staticOf=p=>{if(!UET_FIXAS.includes(nk(p.uet)))return null;const k=nk(p.name);return ALIAS[k]||ALIAS[k.replace(/^(PTAV|PTAR|TA9|BERCO)/,'')]||null};
 let DYN={};
 function wabOf(p){
-  const s0=staticOf(p);if(s0){if(p.tcy&&(!s0._t||p.created>s0._t)){s0.tcy=p.tcy;s0._t=p.created}return s0}
+  const s0=staticOf(p);if(s0){if(p.tcy&&(!s0._t||p.created>s0._t)){s0.tcy=p.tcy;s0._t=p.created}if(!s0._lt||p.created>=s0._lt){s0.label=p.name;s0._lt=p.created}return s0}
   const u=String(p.uet||'Sem UET').toUpperCase(),k=u+'|'+nk(p.name);
   let o=DYN[k];if(!o)o=DYN[k]={painel:u,wab:p.name,tcy:null,key:u+' '+p.name,dyn:true};
   if(p.tcy&&(!o._t||p.created>=o._t)){o.tcy=p.tcy;o._t=p.created}
   return o;
 }
-function refreshW(){DYN={};WAB.forEach(o=>{o.tcy=o.base;o._t=0});st.postos.forEach(wabOf)}
+function refreshW(){DYN={};WAB.forEach(o=>{o.tcy=o.base;o._t=0;o.label=null;o._lt=0});st.postos.forEach(wabOf)}
 function grupos(){
   const G=PAINEIS.map(g=>({p:g.p,itens:WAB.filter(o=>o.painel===g.p)}));
   Object.values(DYN).forEach(o=>{let g=G.find(x=>x.p===o.painel);if(!g)G.push(g={p:o.painel,itens:[],dyn:true});g.itens.push(o)});
@@ -799,6 +799,10 @@ function grupos(){
 }
 const effTcy=p=>{try{return wabOf(p).tcy}catch(e){return p.tcy||null}};
 const pctS=o=>o==null?'—':pct(o);
+const nm=W=>W.label||W.wab; // nome como cadastrado no app
+const ptg=W=>nk(nm(W)).startsWith(nk(W.painel))?'':' <span class="mu">'+esc(W.painel)+'</span>';
+const kl=W=>nk(nm(W)).startsWith(nk(W.painel))?nm(W):W.painel+' '+nm(W);
+const shortNm=W=>{const n=nm(W);const re=new RegExp('^\\s*'+W.painel.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\s*[-–:]?\\s*','i');return n.normalize('NFD').replace(/[\u0300-\u036f]/g,'').match(re)?n.slice(n.normalize('NFD').replace(/[\u0300-\u036f]/g,'').match(re)[0].length):n};
 const turnoOf=t=>{const d=new Date(t),m=d.getHours()*60+d.getMinutes();return m>=340&&m<860?'1T':m>=860&&m<1372?'2T':'3T'};
 let view='crono';try{view=localStorage.getItem('cmin-view')||'crono'}catch(e){}
 const flt={painel:'',per:'',turno:'',q:'',sus:false,sel:null};
@@ -844,12 +848,12 @@ function renderPlan(){
     const R=planRows();
     $('pInfo').textContent=R.length+' ciclo'+(R.length===1?'':'s')+(R.some(x=>x.susp)?' · '+R.filter(x=>x.susp).length+' suspeito(s) (abaixo de 20% do TCY)':'');
     $('pTbl').innerHTML='<table class="grid"><thead><tr><th>Data</th><th>Hora</th><th>Turno</th><th>Painel</th><th>Posto</th><th>Carro</th><th class="r">cmin</th><th class="r">seg.</th><th>Operador</th><th>Cronoanalista</th></tr></thead><tbody>'+
-      R.slice(0,1500).map(x=>'<tr'+(x.susp?' class="sus"':'')+'><td>'+dmy(x.start)+'</td><td class="num">'+hhmm(x.start)+'</td><td>'+x.turno+'</td><td>'+(x.w?x.w.painel:'<span class="mu">'+esc(x.p.uet||'—')+'</span>')+'</td><td><b>'+esc(x.w?x.w.wab:x.p.name)+'</b>'+(x.w&&nk(x.w.wab)!==nk(x.p.name)?' <span class="mu">('+esc(x.p.name)+')</span>':'')+'</td><td>'+esc(carOf(x.car).n)+' <span class="mu">'+esc(carOf(x.car).c)+'</span></td><td class="r num"><b>'+f(x.cmin,1)+'</b>'+(x.susp?' ⚠':'')+'</td><td class="r num">'+f(x.cmin*.6,1)+'</td><td>'+esc(x.op||'—')+'</td><td>'+esc(x.p.crono||'')+'</td></tr>').join('')+'</tbody></table>'+(R.length?'':'<p class="empty">Nenhum ciclo com esses filtros.</p>');
+      R.slice(0,1500).map(x=>'<tr'+(x.susp?' class="sus"':'')+'><td>'+dmy(x.start)+'</td><td class="num">'+hhmm(x.start)+'</td><td>'+x.turno+'</td><td>'+(x.w?x.w.painel:'<span class="mu">'+esc(x.p.uet||'—')+'</span>')+'</td><td><b>'+esc(x.p.name)+'</b></td><td>'+esc(carOf(x.car).n)+' <span class="mu">'+esc(carOf(x.car).c)+'</span></td><td class="r num"><b>'+f(x.cmin,1)+'</b>'+(x.susp?' ⚠':'')+'</td><td class="r num">'+f(x.cmin*.6,1)+'</td><td>'+esc(x.op||'—')+'</td><td>'+esc(x.p.crono||'')+'</td></tr>').join('')+'</tbody></table>'+(R.length?'':'<p class="empty">Nenhum ciclo com esses filtros.</p>');
   }else{
     const L=st.postos.filter(p=>passP(wabOf(p))).sort((a,b)=>(b.u||b.created)-(a.u||a.created));
     $('pInfo').textContent=L.length+' posto(s) no app';
-    $('pTbl').innerHTML='<table class="grid"><thead><tr><th>Painel</th><th>Posto WAB</th><th>Nome no app</th><th>UET</th><th class="r">Ciclos</th><th>Operador atual</th><th>Sem operação</th><th>Criado</th><th>Atualizado</th><th></th></tr></thead><tbody>'+
-      L.map(p=>{const w=wabOf(p);return '<tr><td>'+(w?w.painel:'<span class="mu">—</span>')+'</td><td><b>'+(w?w.wab:'—')+'</b></td><td>'+esc(p.name)+'</td><td>'+esc(p.uet||'')+'</td><td class="r num">'+p.recs.length+'</td><td>'+esc(p.oper||'—')+'</td><td>'+((p.semOp||[]).map(i=>carOf(i).n).join(', ')||'—')+'</td><td>'+dmy(p.created)+'</td><td>'+(p.u?dmy(p.u)+' '+hhmm(p.u).slice(0,5):'—')+'</td><td><button class="ghost sm" data-open="'+p.id+'" type="button">Abrir</button></td></tr>'}).join('')+'</tbody></table>';
+    $('pTbl').innerHTML='<table class="grid"><thead><tr><th>Painel</th><th>Posto</th><th>UET</th><th class="r">Ciclos</th><th>Operador atual</th><th>Sem operação</th><th>Criado</th><th>Atualizado</th><th></th></tr></thead><tbody>'+
+      L.map(p=>{const w=wabOf(p);return '<tr><td>'+(w?esc(w.painel):'<span class="mu">—</span>')+'</td><td><b>'+esc(p.name)+'</b></td><td>'+esc(p.uet||'')+'</td><td class="r num">'+p.recs.length+'</td><td>'+esc(p.oper||'—')+'</td><td>'+((p.semOp||[]).map(i=>carOf(i).n).join(', ')||'—')+'</td><td>'+dmy(p.created)+'</td><td>'+(p.u?dmy(p.u)+' '+hhmm(p.u).slice(0,5):'—')+'</td><td><button class="ghost sm" data-open="'+p.id+'" type="button">Abrir</button></td></tr>'}).join('')+'</tbody></table>';
   }
 }
 function csv(){
@@ -911,7 +915,7 @@ function renderDash(){
   $('dH2').innerHTML='<span>TCY real mediano</span><b>'+(mdn!=null?pct(mdn):'—')+'</b><em>'+(mdn!=null?sgp(mdn)+' em relação ao padrão · metade dos postos acima disso':'sem postos medidos')+'</em>';
   const byDif=med.slice().sort((a,b)=>b.occA-a.occA),top=byDif[0],low=byDif[byDif.length-1];
   const pill=(ic,cls,l,s,v,vc,sel)=>'<div class="pill"'+(sel?' data-sel="'+sel+'" style="cursor:pointer"':'')+'><span class="ic '+cls+'">'+ic+'</span><div><span>'+l+'</span><small>'+s+'</small></div><b class="'+(vc||'')+'">'+v+'</b></div>';
-  $('dP1').innerHTML=top?pill('↑','c','Maior excesso',top.W.key+' · '+f(top.avg,0)+' vs '+f(top.W.tcy,0)+' cmin',sgp(top.occA),top.occA>1?'hi':'ok',top.W.key)+pill('↓','b','Maior folga',low.W.key+' · '+f(low.avg,0)+' vs '+f(low.W.tcy,0)+' cmin',sgp(low.occA),low.occA>1?'hi':'ok',low.W.key):'<div class="pill"><div><span>Sem postos medidos</span></div></div>';
+  $('dP1').innerHTML=top?pill('↑','c','Maior excesso',kl(top.W)+' · '+f(top.avg,0)+' vs '+f(top.W.tcy,0)+' cmin',sgp(top.occA),top.occA>1?'hi':'ok',top.W.key)+pill('↓','b','Maior folga',kl(low.W)+' · '+f(low.avg,0)+' vs '+f(low.W.tcy,0)+' cmin',sgp(low.occA),low.occA>1?'hi':'ok',low.W.key):'<div class="pill"><div><span>Sem postos medidos</span></div></div>';
   // por carro: média do % do padrão nos postos em que o carro foi medido
   const carS=CARS.map((c,i)=>{const v=med.map(r=>r.cars[i]).filter(x=>x.avg!=null&&x.occ!=null).map(x=>x.occ);return {i,n:v.length,o:v.length?v.reduce((a,b)=>a+b,0)/v.length:null}}).filter(x=>x.o!=null).sort((a,b)=>b.o-a.o);
   $('dP2').innerHTML=carS.length?pill('●','a','Carro mais pesado',carOf(carS[0].i).n+' · média em '+carS[0].n+' postos',pct(carS[0].o),carS[0].o>1?'hi':'ok')+pill('●','d','Carro mais leve',carOf(carS[carS.length-1].i).n+' · média em '+carS[carS.length-1].n+' postos',pct(carS[carS.length-1].o),carS[carS.length-1].o>1?'hi':'ok'):'';
@@ -929,13 +933,13 @@ function renderDash(){
      s+='<g class="bar2" data-sel="'+esc(r.W.key)+'"><rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+(H_-pb-y)+'" rx="4" fill="url(#'+(r.occA>1?'gH':'gB')+')"'+(flt.sel===r.W.key?' stroke="#fff" stroke-width="1.5"':'')+'><title>'+esc(r.W.key)+' · real '+f(r.avg,1)+' · padrão '+f(r.W.tcy,0)+' cmin</title></rect>'+
        '<line x1="'+(x-4)+'" x2="'+(x+w+4)+'" y1="'+yt+'" y2="'+yt+'" stroke="#FF8FB1" stroke-width="2.5" stroke-dasharray="4 3"/>'+
        (r.worst&&r.worst.avg>r.avg*1.02?'<circle cx="'+(x+w/2)+'" cy="'+Y(r.worst.avg)+'" r="4" fill="#fff" stroke="#161a2c" stroke-width="2"><title>Carro mais lento: '+carOf(r.worst.i).n+' · '+f(r.worst.avg,0)+' cmin</title></circle>':'')+
-       '<text class="tv" x="'+(x+w/2)+'" y="'+(Math.min(y,yt)-7)+'">'+f(r.avg,0)+(r.avg>top?' ↑':'')+'</text><text class="t" x="'+(x+w/2)+'" y="'+(H_-pb+14)+'" text-anchor="middle">'+esc(r.W.wab)+'</text></g>'});
+       '<text class="tv" x="'+(x+w/2)+'" y="'+(Math.min(y,yt)-7)+'">'+f(r.avg,0)+(r.avg>top?' ↑':'')+'</text><text class="t" x="'+(x+w/2)+'" y="'+(H_-pb+14)+'" text-anchor="middle">'+esc(shortNm(r.W))+'</text></g>'});
    s+='</svg>';
    $('dBars').innerHTML=L.length?s:'<p class="empty">Sem postos medidos com esses filtros.</p>'}
 
   // 2) Divergente: real − padrão em cmin
   {const L=med.slice().sort((a,b)=>b.dif-a.dif);const mx=Math.max(...L.map(r=>Math.abs(r.dif)),1);
-   $('dDiv').innerHTML=L.length?L.map(r=>{const w=Math.abs(r.dif)/mx*50;return '<div class="dv" data-sel="'+esc(r.W.key)+'"><span class="rl"><b>'+esc(r.W.wab)+'</b> <span class="mu">'+esc(r.W.painel)+'</span></span><span class="dvb"><i class="'+(r.dif>0?'p':'n')+'" style="'+(r.dif>0?'left:50%':'right:50%')+';width:'+w+'%"></i><em></em></span><span class="rv"><b class="'+(r.dif>0?'thi':'tlo')+'">'+sg(r.dif)+'</b> <span class="mu">'+sgp(r.occA)+'</span></span></div>'}).join(''):'<p class="empty">Sem postos medidos.</p>'}
+   $('dDiv').innerHTML=L.length?L.map(r=>{const w=Math.abs(r.dif)/mx*50;return '<div class="dv" data-sel="'+esc(r.W.key)+'"><span class="rl"><b>'+esc(nm(r.W))+'</b>'+ptg(r.W)+'</span><span class="dvb"><i class="'+(r.dif>0?'p':'n')+'" style="'+(r.dif>0?'left:50%':'right:50%')+';width:'+w+'%"></i><em></em></span><span class="rv"><b class="'+(r.dif>0?'thi':'tlo')+'">'+sg(r.dif)+'</b> <span class="mu">'+sgp(r.occA)+'</span></span></div>'}).join(''):'<p class="empty">Sem postos medidos.</p>'}
 
   // 3) Donut de status
   $('dDon1').innerHTML=donut([{l:'Com folga (até 90%)',v:ok.length,c:'#2EE6D6'},{l:'Perto do limite (90–100%)',v:lim.length,c:'#F5C15C'},{l:'Acima do padrão',v:acima.length,c:'#FF5C8A'}],med.length,'postos medidos');
@@ -945,7 +949,7 @@ function renderDash(){
 
   // 5) Mapa de calor (% do padrão)
   $('dHeat').innerHTML='<table class="heat"><thead><tr><th>Posto</th><th>Padrão</th>'+CARS.map(c=>'<th>'+c.n+'</th>').join('')+'<th>Real</th></tr></thead><tbody>'+
-    med.map(r=>'<tr data-sel="'+esc(r.W.key)+'"'+(flt.sel===r.W.key?' class="on"':'')+'><th><b>'+esc(r.W.wab)+'</b> <span class="mu">'+esc(r.W.painel)+'</span></th><td class="na" style="font-size:13px">'+f(r.W.tcy,0)+'</td>'+
+    med.map(r=>'<tr data-sel="'+esc(r.W.key)+'"'+(flt.sel===r.W.key?' class="on"':'')+'><th><b>'+esc(nm(r.W))+'</b>'+ptg(r.W)+'</th><td class="na" style="font-size:13px">'+f(r.W.tcy,0)+'</td>'+
       r.cars.map(c=>c.off?'<td class="off">sem op</td>':c.n?'<td class="'+occCls(c.occ)+'"><b>'+pct(c.occ)+'</b><small>'+f(c.avg,0)+' cmin</small></td>':'<td class="na">—</td>').join('')+
       '<td class="'+occCls(r.occA)+'"><b>'+pct(r.occA)+'</b><small>'+f(r.avg,0)+' cmin</small></td></tr>').join('')+'</tbody></table>';
 
@@ -965,7 +969,7 @@ function renderDash(){
   s+='<line x1="'+pl+'" x2="'+(W_-pr)+'" y1="'+Y(sel.avg)+'" y2="'+Y(sel.avg)+'" stroke="#2EE6D6" stroke-width="1.5"/><text class="t" x="'+(pl+4)+'" y="'+(Y(sel.avg)-6)+'" style="fill:#2EE6D6">real '+f(sel.avg,0)+'</text>';
   pts.forEach((x,i)=>{s+='<circle cx="'+P[i][0]+'" cy="'+P[i][1]+'" r="5" fill="'+COLC[x.car]+'" stroke="#161a2c" stroke-width="2"><title>'+carOf(x.car).n+' · '+f(x.cmin,1)+' cmin · '+dmy(x.start)+' '+hhmm(x.start)+(x.op?' · '+esc(x.op):'')+'</title></circle>'});
   s+='</svg>';
-  $('dDet').innerHTML='<div class="pnh"><div><h3>'+esc(sel.W.painel)+' · '+esc(sel.W.wab)+'</h3><p class="mu" style="margin:2px 0 0;font-size:12px">TCY real <b style="color:#fff">'+f(sel.avg,1)+'</b> × padrão <b style="color:#fff">'+f(sel.W.tcy,0)+'</b> cmin · '+sg(sel.dif)+' cmin ('+sgp(sel.occA)+')</p></div>'+
+  $('dDet').innerHTML='<div class="pnh"><div><h3>'+esc(kl(sel.W))+'</h3><p class="mu" style="margin:2px 0 0;font-size:12px">TCY real <b style="color:#fff">'+f(sel.avg,1)+'</b> × padrão <b style="color:#fff">'+f(sel.W.tcy,0)+'</b> cmin · '+sg(sel.dif)+' cmin ('+sgp(sel.occA)+')</p></div>'+
     (sel.apps[0]?'<button class="ghost sm" data-open="'+sel.apps[0].id+'" type="button">Abrir no cronômetro</button>':'')+'</div>'+
     (pts.length?'<div class="scroll">'+s+'</div><div class="lg" style="margin:4px 0 8px">'+CARS.map((c,i)=>sel.cars[i].n?'<span><i style="background:'+COLC[i]+';border-radius:50%;margin-right:2px"></i> '+c.n+'</span>':'').join('')+'</div>':'')+
     '<div class="det2"><table class="grid"><thead><tr><th>Carro</th><th class="r">TCY real</th><th class="r">Padrão</th><th class="r">Diferença</th><th class="r">% do padrão</th></tr></thead><tbody>'+
