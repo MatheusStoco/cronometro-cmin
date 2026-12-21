@@ -184,10 +184,12 @@ input{width:100%;font-size:18px;padding:14px;border:2px solid var(--ink);border-
   </div>
   <div class="cars" id="cars"></div>
   <p class="tip">Toque no carro que entrou: fecha o tempo do anterior e já começa o novo.<span class="kbt"> No teclado: teclas 1 a 5 escolhem o carro.</span></p>
-  <div class="semop"><p>Carro sem operação neste posto? Toque para marcar ou desmarcar.</p><div id="semop"></div></div>
-  <div class="acts">
-    <button class="stop" id="stop" type="button">Parar (sem novo carro)</button>
+  <div class="dock">
+    <button class="stop" id="stop" type="button"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/></svg>Parar</button>
     <a class="wa btn" id="wa" href="#" target="_blank" rel="noopener">Enviar no WhatsApp</a>
+  </div>
+  <details class="semop" id="semopD"><summary id="semopS">Carros sem operação neste posto</summary><p>Toque para marcar ou desmarcar. Carro marcado some dos botões acima.</p><div id="semop"></div></details>
+  <div class="acts">
     <button class="copy" id="copy" type="button">Copiar resumo</button>
     <button class="end" id="end" type="button">Encerrar posto</button>
   </div>
@@ -458,6 +460,21 @@ td,th{border-bottom-color:var(--line)!important}
 .dvb>em{position:absolute;left:50%;top:-4px;bottom:-4px;width:1px;background:#4a5070}
 .dvb>i{position:absolute;top:0;bottom:0;border-radius:7px}
 .dvb>i.p{background:linear-gradient(90deg,#9B3CF0,#FF5C8A)}.dvb>i.n{background:linear-gradient(90deg,#2EE6D6,#4A7CF0)}
+
+/* tela de medição: botões ao alcance do polegar */
+.cars button{min-height:84px}
+.dock{display:flex;gap:10px;margin-top:14px}
+.dock>*{flex:1;min-height:62px;border:0;border-radius:14px;font-size:17px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;text-align:center;line-height:1.2;padding:8px 12px}
+.dock .stop{background:#eef0f8;color:#0f1222}
+.dock .wa{background:var(--tur);color:#0b2422}
+@media (max-width:899px){.dock{position:fixed;left:0;right:0;bottom:calc(66px + env(safe-area-inset-bottom));z-index:25;margin:0;padding:14px 16px 10px;background:linear-gradient(rgba(15,18,34,0),var(--bg) 28%)}main:has(#run:not([hidden])){padding-bottom:190px}}
+details.semop{margin-top:14px;padding:0}
+details.semop summary{cursor:pointer;list-style:none;padding:14px 16px;font-size:14px;font-weight:600;color:var(--ink);display:flex;justify-content:space-between;align-items:center}
+details.semop summary::-webkit-details-marker{display:none}
+details.semop summary::after{content:"▾";color:var(--mute);transition:transform .2s}
+details.semop[open] summary::after{transform:rotate(180deg)}
+details.semop>p,details.semop>div{margin:0 16px 14px}
+#upd{bottom:auto!important;top:calc(env(safe-area-inset-top) + 78px)}
 /* sem faixa colorida na lateral dos cards */
 .tcyinfo{margin:14px 0 6px;font-size:14px;color:var(--mute)}.tcyinfo b{color:var(--ink)}
 .tcychk{display:flex;align-items:center;gap:10px;margin:6px 0 0;font-size:14px;color:var(--ink);font-weight:500}
@@ -622,9 +639,10 @@ function render(){
   const S=stats(p);
   $('cars').innerHTML=CARS.map((c,i)=>{
     const s=S[i];const on=p.run&&p.run.car===i;
-    if(isOff(p,i))return '<button type="button" data-car="'+i+'" class="off" aria-disabled="true"><span><span class="kb" aria-hidden="true">'+(i+1)+'</span><b>'+esc(c.n)+'</b><br><i>'+esc(c.c)+'</i></span><em>'+SEM+'</em></button>';
+    if(isOff(p,i))return '';if(0)return '<button type="button" data-car="'+i+'" class="off" aria-disabled="true"><span><span class="kb" aria-hidden="true">'+(i+1)+'</span><b>'+esc(c.n)+'</b><br><i>'+esc(c.c)+'</i></span><em>'+SEM+'</em></button>';
     return '<button type="button" data-car="'+i+'" class="'+(on?'run':'')+'"><span><span class="kb" aria-hidden="true">'+(i+1)+'</span><b>'+esc(c.n)+'</b><br><i>'+esc(c.c)+'</i></span><em class="num">'+(s.n?s.n+'× · média '+f(s.avg,1):'—')+'</em></button>';
   }).join('');
+  {const n=(p.semOp||[]).length;$('semopS').textContent='Carros sem operação neste posto'+(n?' ('+n+')':'');}
   $('semop').innerHTML=CARS.map((c,i)=>'<button type="button" data-off="'+i+'" aria-pressed="'+isOff(p,i)+'">'+(isOff(p,i)?'✓ ':'')+esc(c.n)+'</button>').join('');
   $('now').classList.toggle('on',!!p.run);
   $('nCar').textContent=p.run?carOf(p.run.car).n+' ('+carOf(p.run.car).c+')':'Toque em um carro para começar';
@@ -742,7 +760,7 @@ $('end').addEventListener('click',()=>{
 });
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){render();if(!$('setup').hidden)pull();else flush();checkVer()}});
 /* Atualização automática: compara a versão deste arquivo com a publicada no site */
-const APP_VER='2026.12.21-5';
+const APP_VER='2026.12.21-6';
 async function checkVer(){
   try{
     const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;
