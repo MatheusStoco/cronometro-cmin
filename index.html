@@ -420,7 +420,11 @@ input,select{border:1.5px solid var(--line)!important;background:var(--soft)!imp
 input:focus{border-color:var(--vio2)!important}
 /* lista de postos em cards */
 .hist ul{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(280px,1fr))}
-.hist li{background:var(--soft);border:0;border-radius:14px;padding:14px 16px;align-items:center}
+.hist li{background:var(--soft);border:0;border-radius:14px;padding:14px 16px;align-items:flex-start;min-width:0}
+.hist li>div{flex:1;min-width:0}
+.hist li>button,.hist li .ghost{flex:none;align-self:flex-start;min-height:40px;padding:0 16px}
+.hist .pc-name{overflow-wrap:anywhere}
+.hist .meta{flex-direction:column;gap:1px}
 .pc-top{display:flex;align-items:center;gap:8px;margin-bottom:6px}
 .badge{font-size:11px;font-weight:700;padding:2px 8px;border-radius:6px;background:rgba(123,92,240,.22);color:#c6b8ff}
 .badge.t{background:rgba(102,216,208,.16);color:var(--tur)}
@@ -726,7 +730,7 @@ $('end').addEventListener('click',()=>{
 });
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){render();if(!$('setup').hidden)pull();else flush();checkVer()}});
 /* Atualização automática: compara a versão deste arquivo com a publicada no site */
-const APP_VER='2026.12.21-3';
+const APP_VER='2026.12.21-4';
 async function checkVer(){
   try{
     const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;
