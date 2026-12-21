@@ -191,7 +191,6 @@ input{width:100%;font-size:18px;padding:14px;border:2px solid var(--ink);border-
   <details class="semop" id="semopD"><summary id="semopS">Carros sem operação neste posto</summary><p>Toque para marcar ou desmarcar. Carro marcado some dos botões acima.</p><div id="semop"></div></details>
   <div class="acts">
     <button class="copy" id="copy" type="button">Copiar resumo</button>
-    <button class="end" id="end" type="button">Encerrar posto</button>
   </div>
   <div id="msg"></div>
 </section>
@@ -474,6 +473,7 @@ details.semop summary::-webkit-details-marker{display:none}
 details.semop summary::after{content:"▾";color:var(--mute);transition:transform .2s}
 details.semop[open] summary::after{transform:rotate(180deg)}
 details.semop>p,details.semop>div{margin:0 16px 14px}
+@media (max-width:899px){body.kb .dock,body.kb #tabs{display:none!important}main:has(#ef:not([hidden])) .dock{display:none}}
 #upd{bottom:auto!important;top:calc(env(safe-area-inset-top) + 78px)}
 /* sem faixa colorida na lateral dos cards */
 .tcyinfo{margin:14px 0 6px;font-size:14px;color:var(--mute)}.tcyinfo b{color:var(--ink)}
@@ -751,16 +751,12 @@ $('copy').addEventListener('click',async()=>{
   const p=P();if(!p)return;
   try{await navigator.clipboard.writeText(summary(p));msg('Resumo copiado.')}catch(e){msg('Não foi possível copiar aqui.')}
 });
-let armedEnd=false;
-$('end').addEventListener('click',()=>{
-  const p=P();if(!p)return;
-  if(p.run&&!armedEnd){armedEnd=true;$('end').textContent='Toque de novo: fecha o ciclo atual';setTimeout(()=>{armedEnd=false;$('end').textContent='Encerrar posto'},2800);return}
-  armedEnd=false;$('end').textContent='Encerrar posto';
-  closeRun(p,Date.now());save(p);st.cur=null;saveLocal();render();
-});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){render();if(!$('setup').hidden)pull();else flush();checkVer()}});
 /* Atualização automática: compara a versão deste arquivo com a publicada no site */
-const APP_VER='2026.12.21-6';
+const isTxt=e=>e&&e.matches&&e.matches('input:not([type=checkbox]):not([type=radio]):not([type=button]),textarea,select');
+document.addEventListener('focusin',e=>{if(isTxt(e.target))document.body.classList.add('kb')});
+document.addEventListener('focusout',()=>setTimeout(()=>{if(!isTxt(document.activeElement))document.body.classList.remove('kb')},80));
+const APP_VER='2026.12.21-8';
 async function checkVer(){
   try{
     const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;
