@@ -174,6 +174,7 @@ input{width:100%;font-size:18px;padding:14px;border:2px solid var(--ink);border-
     <label for="eTcy">Tempo de ciclo padrão – TCY (cmin)</label>
     <input id="eTcy" autocomplete="off" inputmode="decimal" placeholder="Ex.: 120">
     <div class="btnrow" style="margin-top:14px"><button class="primary" type="submit" style="min-height:52px;font-size:17px">Salvar</button><button class="ghost" id="eCancel" type="button">Cancelar</button></div>
+    <button class="ghost" id="eDel" type="button" style="width:100%;margin-top:12px;color:#ff8fb1">Excluir posto</button>
   </form>
   <div class="now" id="now">
     <div class="lbl">Medindo agora</div>
@@ -547,7 +548,10 @@ async function pull(){
   }catch(e){cloud('err');return false}
 }
 window.addEventListener('online',flush);
-const P=()=>st.postos.find(p=>p.id===st.cur);
+const P=()=>st.postos.find(p=>p.id===st.cur&&!p.del);
+const vivos=()=>st.postos.filter(p=>!p.del);
+const COL8=new Intl.Collator('pt-BR',{numeric:true,sensitivity:'base'});
+const ordem=(a,b)=>COL8.compare(a.uet||'',b.uet||'')||COL8.compare(a.name||'',b.name||'');
 const cm=ms=>ms/600;
 const f=(v,d)=>v.toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d});
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -602,7 +606,7 @@ function tapCar(i){
 
 function renderSetup(){
   $('setup').hidden=false;$('run').hidden=true;$('resBox').hidden=true;
-  const list=st.postos.slice().reverse();
+  const list=vivos().sort((a,b)=>(b.run?1:0)-(a.run?1:0)||ordem(a,b));
   $('newBtn').hidden=!$('f').hidden;
   $('hist').innerHTML=list.length?'<ul>'+list.map(p=>
     '<li><div><div class="pc-top">'+(p.uet?'<span class="badge">'+esc(p.uet)+'</span>':'')+(p.run?'<span class="live">Medindo</span>':'')+'</div><div class="pc-name">'+esc(p.name)+'</div><div class="meta"><span><b>'+p.recs.length+'</b> ciclos</span>'+(p.oper?'<span>Operador <b>'+esc(p.oper)+'</b></span>':'')+'<span>'+dmy(p.created)+'</span></div></div><button class="ghost" data-open="'+p.id+'" type="button">Abrir</button></li>').join('')+'</ul>':'<p class="empty">Nenhum posto medido ainda.</p>';
@@ -658,9 +662,9 @@ function updTcy(){
 const numTcy=v=>{const n=parseFloat(String(v||'').replace(',','.'));return n>0&&n<100000?Math.round(n*10)/10:null};
 function tcySug(uet,name){
   const p0={uet:String(uet||'').toUpperCase(),name:name||''};
-  const same=st.postos.filter(p=>p.tcy&&norm(p.uet)===norm(p0.uet)&&norm(p.name)===norm(p0.name)).sort((a,b)=>b.created-a.created)[0];if(same)return same.tcy;
+  const same=vivos().filter(p=>p.tcy&&norm(p.uet)===norm(p0.uet)&&norm(p.name)===norm(p0.name)).sort((a,b)=>b.created-a.created)[0];if(same)return same.tcy;
   const w=typeof staticOf==='function'?staticOf(p0):null;if(w)return w.base;
-  const u=st.postos.filter(p=>p.tcy&&!p.tcyDif&&norm(p.uet)===norm(p0.uet)).sort((a,b)=>b.created-a.created)[0];if(u)return u.tcy;
+  const u=vivos().filter(p=>p.tcy&&!p.tcyDif&&norm(p.uet)===norm(p0.uet)).sort((a,b)=>b.created-a.created)[0];if(u)return u.tcy;
   try{const m=JSON.parse(localStorage.getItem('cmin-uet-tcy')||'{}');if(m[norm(p0.uet)])return m[norm(p0.uet)]}catch(e){}
   return nk(p0.uet)==='PK1'?120:null;
 }
@@ -672,7 +676,7 @@ $('f').addEventListener('submit',async e=>{
   const tcy=numTcy($('tcy').value);if(!tcy){$('tcy').focus();$('tcy').setCustomValidity('Informe o TCY em cmin (ex.: 120)');$('tcy').reportValidity();return}
   if(!forceNew){
     if(cfg.url){try{await pull()}catch(err){}}
-    const ex=st.postos.filter(x=>norm(x.uet)===norm(uet)&&norm(x.name)===norm(name)).sort((a,b)=>b.created-a.created)[0];
+    const ex=vivos().filter(x=>norm(x.uet)===norm(uet)&&norm(x.name)===norm(name)).sort((a,b)=>b.created-a.created)[0];
     if(ex){
       dupId=ex.id;
       $('dupTxt').textContent='Já existe o posto '+uet+' · '+ex.name+' (criado em '+dmy(ex.created)+(ex.crono?' por '+ex.crono:'')+', '+ex.recs.length+' ciclos). Quer continuar nele ou criar outro?';
@@ -686,7 +690,7 @@ $('f').addEventListener('submit',async e=>{
   $('posto').value='';$('tcy').value='';$('tcy').dataset.auto='';$('tcyDif').checked=false;$('oper').value='';$('uet').value=uet;$('crono').value=crono;$('f').hidden=true;
   render();
 });
-function fillUets(){const u=[...new Set(st.postos.map(p=>String(p.uet||'').toUpperCase()).filter(Boolean))].sort();$('uetList').innerHTML=u.map(x=>'<option value="'+esc(x)+'">').join('')}
+function fillUets(){const u=[...new Set(vivos().map(p=>String(p.uet||'').toUpperCase()).filter(Boolean))].sort();$('uetList').innerHTML=u.map(x=>'<option value="'+esc(x)+'">').join('')}
 function autoTcy(){updTcy()}
 $('newBtn').addEventListener('click',()=>{$('f').hidden=false;fillUets();autoTcy();renderSetup();$('uet').value||$('uet').focus()});
 $('uet').addEventListener('change',autoTcy);
@@ -705,6 +709,14 @@ $('stop').addEventListener('click',()=>{const p=P();if(!p||!p.run)return;closeRu
 $('back').addEventListener('click',()=>{$('ef').hidden=true;$('of').hidden=true;st.cur=null;saveLocal();render()});
 $('edit').addEventListener('click',()=>{const p=P();if(!p)return;$('of').hidden=true;$('eUet').value=p.uet||'';$('ePosto').value=p.name;$('eOper').value=p.oper||'';$('eCrono').value=p.crono||'';$('eTcy').value=(p.tcy||tcySug(p.uet,p.name)||'').toString().replace('.',',');$('ef').hidden=!$('ef').hidden;if(!$('ef').hidden)$('ePosto').focus()});
 $('eCancel').addEventListener('click',()=>{$('ef').hidden=true});
+$('eDel').addEventListener('click',()=>{
+  const p=P();if(!p)return;const b=$('eDel');
+  if(!b.dataset.armed){b.dataset.armed=1;b.textContent='Toque de novo para excluir "'+p.name+'"'+(p.recs.length?' e os '+p.recs.length+' ciclos dele':'');
+    setTimeout(()=>{if(b.isConnected){delete b.dataset.armed;b.textContent='Excluir posto'}},4000);return}
+  delete b.dataset.armed;b.textContent='Excluir posto';
+  const nome=p.name;p.del=true;p.run=null;p.recs=[];p.name='(excluído) '+nome;
+  save(p);$('ef').hidden=true;st.cur=null;saveLocal();render();msg('Posto "'+nome+'" excluído.');
+});
 $('opBtn').addEventListener('click',()=>{const p=P();if(!p)return;$('ef').hidden=true;$('oNew').value='';$('of').hidden=!$('of').hidden;if(!$('of').hidden)$('oNew').focus()});
 $('oCancel').addEventListener('click',()=>{$('of').hidden=true});
 $('of').addEventListener('submit',e=>{e.preventDefault();const p=P();if(!p)return;const no=$('oNew').value.trim();
@@ -730,7 +742,7 @@ $('end').addEventListener('click',()=>{
 });
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){render();if(!$('setup').hidden)pull();else flush();checkVer()}});
 /* Atualização automática: compara a versão deste arquivo com a publicada no site */
-const APP_VER='2026.12.21-4';
+const APP_VER='2026.12.21-5';
 async function checkVer(){
   try{
     const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;
@@ -795,7 +807,7 @@ function wabOf(p){
   if(p.tcy&&(!o._t||p.created>=o._t)){o.tcy=p.tcy;o._t=p.created}
   return o;
 }
-function refreshW(){DYN={};WAB.forEach(o=>{o.tcy=o.base;o._t=0;o.label=null;o._lt=0});st.postos.forEach(wabOf)}
+function refreshW(){DYN={};WAB.forEach(o=>{o.tcy=o.base;o._t=0;o.label=null;o._lt=0});vivos().forEach(wabOf)}
 function grupos(){
   const G=PAINEIS.map(g=>({p:g.p,itens:WAB.filter(o=>o.painel===g.p)}));
   Object.values(DYN).forEach(o=>{let g=G.find(x=>x.p===o.painel);if(!g)G.push(g={p:o.painel,itens:[],dyn:true});g.itens.push(o)});
@@ -813,7 +825,7 @@ const flt={painel:'',per:'',turno:'',q:'',sus:false,sel:null};
 const inPer=t=>{if(!flt.per)return true;const d=new Date();d.setHours(0,0,0,0);return flt.per==='hoje'?t>=d.getTime():t>=d.getTime()-6*864e5};
 function allRecs(){
   const out=[];
-  st.postos.forEach(p=>{const w=wabOf(p);p.recs.forEach((r,k)=>{
+  vivos().forEach(p=>{const w=wabOf(p);p.recs.forEach((r,k)=>{
     const c=cm(r.ms);
     out.push({p,w,r,k,car:r.car,cmin:c,start:r.start,turno:turnoOf(r.start),op:opOf(p,r),susp:w&&w.tcy?c<w.tcy*SUSP:false});
   })});
@@ -854,7 +866,7 @@ function renderPlan(){
     $('pTbl').innerHTML='<table class="grid"><thead><tr><th>Data</th><th>Hora</th><th>Turno</th><th>Painel</th><th>Posto</th><th>Carro</th><th class="r">cmin</th><th class="r">seg.</th><th>Operador</th><th>Cronoanalista</th></tr></thead><tbody>'+
       R.slice(0,1500).map(x=>'<tr'+(x.susp?' class="sus"':'')+'><td>'+dmy(x.start)+'</td><td class="num">'+hhmm(x.start)+'</td><td>'+x.turno+'</td><td>'+(x.w?x.w.painel:'<span class="mu">'+esc(x.p.uet||'—')+'</span>')+'</td><td><b>'+esc(x.p.name)+'</b></td><td>'+esc(carOf(x.car).n)+' <span class="mu">'+esc(carOf(x.car).c)+'</span></td><td class="r num"><b>'+f(x.cmin,1)+'</b>'+(x.susp?' ⚠':'')+'</td><td class="r num">'+f(x.cmin*.6,1)+'</td><td>'+esc(x.op||'—')+'</td><td>'+esc(x.p.crono||'')+'</td></tr>').join('')+'</tbody></table>'+(R.length?'':'<p class="empty">Nenhum ciclo com esses filtros.</p>');
   }else{
-    const L=st.postos.filter(p=>passP(wabOf(p))).sort((a,b)=>(b.u||b.created)-(a.u||a.created));
+    const L=vivos().filter(p=>passP(wabOf(p))).sort(ordem);
     $('pInfo').textContent=L.length+' posto(s) no app';
     $('pTbl').innerHTML='<table class="grid"><thead><tr><th>Painel</th><th>Posto</th><th>UET</th><th class="r">Ciclos</th><th>Operador atual</th><th>Sem operação</th><th>Criado</th><th>Atualizado</th><th></th></tr></thead><tbody>'+
       L.map(p=>{const w=wabOf(p);return '<tr><td>'+(w?esc(w.painel):'<span class="mu">—</span>')+'</td><td><b>'+esc(p.name)+'</b></td><td>'+esc(p.uet||'')+'</td><td class="r num">'+p.recs.length+'</td><td>'+esc(p.oper||'—')+'</td><td>'+((p.semOp||[]).map(i=>carOf(i).n).join(', ')||'—')+'</td><td>'+dmy(p.created)+'</td><td>'+(p.u?dmy(p.u)+' '+hhmm(p.u).slice(0,5):'—')+'</td><td><button class="ghost sm" data-open="'+p.id+'" type="button">Abrir</button></td></tr>'}).join('')+'</tbody></table>';
@@ -876,7 +888,7 @@ function dashData(){
   const G=grupos().filter(g=>!flt.painel||g.p===flt.painel);
   const rows=[];
   G.forEach(g=>g.itens.forEach(W=>{
-    const apps=st.postos.filter(p=>wabOf(p)===W);
+    const apps=vivos().filter(p=>wabOf(p)===W);
     const off=new Set();apps.forEach(p=>(p.semOp||[]).forEach(i=>off.add(i)));
     const rr=R.filter(x=>x.w===W);
     const cars=CARS.map((c,i)=>{const v=rr.filter(x=>x.car===i).map(x=>x.cmin);const n=v.length;const avg=n?v.reduce((a,b)=>a+b,0)/n:null;
