@@ -726,7 +726,7 @@ $('end').addEventListener('click',()=>{
 });
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){render();if(!$('setup').hidden)pull();else flush();checkVer()}});
 /* Atualização automática: compara a versão deste arquivo com a publicada no site */
-const APP_VER='2026.12.21-1';
+const APP_VER='2026.12.21-2';
 async function checkVer(){
   try{
     const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;
@@ -782,7 +782,7 @@ const nk=s=>String(s||'').toUpperCase().normalize('NFD').replace(/[\u0300-\u036f
 const WAB=[];const ALIAS={};
 PAINEIS.forEach(g=>g.postos.forEach(([w,al])=>{const o={painel:g.p,wab:w,tcy:g.tcy,base:g.tcy,key:g.p+' '+w};WAB.push(o);[w,...(al||[])].forEach(a=>{ALIAS[nk(a)]=o})}));
 const UET_FIXAS=['','PK1','PTAV','PTAR','TA9','BERCO'];
-const staticOf=p=>UET_FIXAS.includes(nk(p.uet))?ALIAS[nk(p.name)]||null:null;
+const staticOf=p=>{if(!UET_FIXAS.includes(nk(p.uet)))return null;const k=nk(p.name);return ALIAS[k]||ALIAS[k.replace(/^(PTAV|PTAR|TA9|BERCO)/,'')]||null};
 let DYN={};
 function wabOf(p){
   const s0=staticOf(p);if(s0){if(p.tcy&&(!s0._t||p.created>s0._t)){s0.tcy=p.tcy;s0._t=p.created}return s0}
