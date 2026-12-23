@@ -226,7 +226,7 @@ td.p{font-weight:700}
 
 <section id="vDash" class="view">
   <div class="vh"><h2>Dashboard</h2></div>
-  <div class="fil" id="dFil"></div>
+  <div class="pbt" id="dFil" role="group" aria-label="Painel"></div>
   <div class="kpis" id="dKpi"></div>
   <div class="pn">
     <div class="pnh"><h3>TCY padrão × medido</h3><span class="lg"><i class="k-pad"></i>padrão <i class="k-ok"></i>medido <i class="k-hi"></i>medido acima do padrão</span></div>
@@ -462,7 +462,7 @@ details.semop summary::-webkit-details-marker{display:none}
 details.semop summary::after{content:"▾";color:var(--mute);transition:transform .2s}
 details.semop[open] summary::after{transform:rotate(180deg)}
 details.semop>p,details.semop>div{margin:0 16px 14px}
-@media (max-width:899px){body.kb .dock,body.kb #tabs{display:none!important}main:has(#ef:not([hidden])) .dock{display:none}}
+@media (max-width:899px){body.digitando .dock,body.digitando #tabs{display:none!important}main:has(#ef:not([hidden])) .dock{display:none}}
 #upd{bottom:auto!important;top:calc(env(safe-area-inset-top) + 78px)}
 /* sem faixa colorida na lateral dos cards */
 .tcyinfo{margin:14px 0 6px;font-size:14px;color:var(--mute)}.tcyinfo b{color:var(--ink)}
@@ -500,6 +500,9 @@ details.semop>p,details.semop>div{margin:0 16px 14px}
 .cmp .cp{text-align:right;font-size:14px;font-variant-numeric:tabular-nums}
 #vDash .k-pad{background:#59608a}#vDash .k-ok{background:#2ec4b6}#vDash .k-hi{background:#FF5C8A}
 #vDash .cb i.cut{-webkit-mask:linear-gradient(90deg,#000 calc(100% - 18px),transparent calc(100% - 18px) calc(100% - 14px),#000 calc(100% - 14px) calc(100% - 9px),transparent calc(100% - 9px) calc(100% - 5px),#000 calc(100% - 5px));mask:linear-gradient(90deg,#000 calc(100% - 18px),transparent calc(100% - 18px) calc(100% - 14px),#000 calc(100% - 14px) calc(100% - 9px),transparent calc(100% - 9px) calc(100% - 5px),#000 calc(100% - 5px))}
+.pbt{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.pbt button{min-height:44px;padding:0 16px;border:0;border-radius:12px;background:#1d2238;color:#c9cde0;font-size:14px;font-weight:600}
+.pbt button[aria-pressed=true]{background:linear-gradient(135deg,#5A2BE0,#380BA6);color:#fff}
 </style>
 </main>
 
@@ -764,10 +767,10 @@ $('copy').addEventListener('click',async()=>{
 });
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){render();if(!$('setup').hidden)pull();else flush();checkVer()}});
 /* Atualização automática: compara a versão deste arquivo com a publicada no site */
-const isTxt=e=>e&&e.matches&&e.matches('input:not([type=checkbox]):not([type=radio]):not([type=button]),textarea,select');
-document.addEventListener('focusin',e=>{if(isTxt(e.target))document.body.classList.add('kb')});
-document.addEventListener('focusout',()=>setTimeout(()=>{if(!isTxt(document.activeElement))document.body.classList.remove('kb')},80));
-const APP_VER='2026.12.23-1';
+const isTxt=e=>e&&e.matches&&e.matches('input:not([type=checkbox]):not([type=radio]):not([type=button]),textarea');
+document.addEventListener('focusin',e=>{if(isTxt(e.target))document.body.classList.add('digitando')});
+document.addEventListener('focusout',()=>setTimeout(()=>{if(!isTxt(document.activeElement))document.body.classList.remove('digitando')},80));
+const APP_VER='2026.12.23-2';
 async function checkVer(){
   try{
     const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;
@@ -863,16 +866,21 @@ function setView(v){
   if(v!=='crono'){renderViews();pull()}else render();
   window.scrollTo(0,0);
 }
-function renderViews(){refreshW();if(view==='plan')renderPlan();else if(view==='dash')renderDash()}
-function filtBar(id,opts){
-  const sel=(k,lbl,list)=>'<label>'+lbl+'<select data-f="'+k+'">'+list.map(([v,t])=>'<option value="'+v+'"'+(flt[k]===v?' selected':'')+'>'+t+'</option>').join('')+'</select></label>';
-  $(id).innerHTML=sel('painel','Painel',[['','Todos'],...grupos().map(g=>[g.p,g.p])])+
-    sel('per','Período',[['','Tudo'],['hoje','Hoje'],['7d','Últimos 7 dias']])+
-    sel('turno','Turno',[['','Todos'],['1T','1T'],['2T','2T'],['3T','3T']])+
-    (opts.busca?'<label class="grow">Buscar<input data-f="q" value="'+esc(flt.q)+'" placeholder="Posto, carro, operador…"></label><label class="chk"><input type="checkbox" data-f="sus"'+(flt.sus?' checked':'')+'> Só suspeitos</label>':'');
+function renderViews(){refreshW();if(flt.painel&&!grupos().some(g=>g.p===flt.painel))flt.painel='';if(view==='plan')renderPlan();else if(view==='dash')renderDash()}
+// Monta os filtros uma vez só; depois apenas acerta os valores, para não fechar a lista aberta nem perder o foco
+function filtBar(id){
+  const box=$(id),pn=[['','Todos'],...grupos().map(g=>[g.p,g.p])],sig=JSON.stringify(pn);
+  const op=l=>l.map(([v,t])=>'<option value="'+esc(v)+'">'+esc(t)+'</option>').join('');
+  if(!box.firstChild){
+    const sel=(k,lbl,list)=>'<label>'+lbl+'<select data-f="'+k+'">'+op(list)+'</select></label>';
+    box.innerHTML=sel('painel','Painel',pn)+sel('per','Período',[['','Tudo'],['hoje','Hoje'],['7d','Últimos 7 dias']])+sel('turno','Turno',[['','Todos'],['1T','1T'],['2T','2T'],['3T','3T']])+
+      '<label class="grow">Buscar<input data-f="q" placeholder="Posto, carro, operador…"></label><label class="chk"><input type="checkbox" data-f="sus"> Só suspeitos</label>';
+    box.dataset.sig=sig;
+  }else if(box.dataset.sig!==sig&&document.activeElement!==box.querySelector('[data-f=painel]')){box.querySelector('[data-f=painel]').innerHTML=op(pn);box.dataset.sig=sig}
+  box.querySelectorAll('[data-f]').forEach(e=>{if(e===document.activeElement)return;if(e.type==='checkbox')e.checked=flt.sus;else e.value=flt[e.dataset.f]});
 }
 document.addEventListener('change',e=>{const k=e.target.dataset&&e.target.dataset.f;if(!k)return;flt[k]=e.target.type==='checkbox'?e.target.checked:e.target.value;renderViews()});
-document.addEventListener('input',e=>{if(e.target.dataset&&e.target.dataset.f==='q'){flt.q=e.target.value;clearTimeout(renderPlan.t);renderPlan.t=setTimeout(()=>{renderPlan();const i=document.querySelector('[data-f=q]');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}},250)}});
+document.addEventListener('input',e=>{if(e.target.dataset&&e.target.dataset.f==='q'){flt.q=e.target.value;clearTimeout(renderPlan.t);renderPlan.t=setTimeout(renderPlan,250)}});
 const passP=w=>!flt.painel||(flt.painel==='outros'?!w:(w&&w.painel===flt.painel));
 
 /* ---------- PLANILHA ---------- */
@@ -883,7 +891,7 @@ function planRows(){
     (!q||nk([x.p.uet,x.p.name,x.w&&x.w.key,carOf(x.car).n,carOf(x.car).c,x.op,x.p.crono].join(' ')).includes(q))).sort((a,b)=>b.start-a.start);
 }
 function renderPlan(){
-  filtBar('pFil',{outros:true,busca:true});
+  filtBar('pFil');
   $('pTabs').querySelectorAll('button').forEach(b=>b.setAttribute('aria-current',b.dataset.pt===planTab?'page':'false'));
   if(planTab==='ciclos'){
     const R=planRows();
@@ -922,8 +930,9 @@ function dashData(){
   return {rows,validos:all.filter(x=>!x.susp).length,fora:all.filter(x=>x.susp).length};
 }
 function renderDash(){
-  if(flt.painel&&!grupos().some(g=>g.p===flt.painel))flt.painel='';
-  $('dFil').innerHTML='<label>Painel<select data-f="painel">'+[['','Todos'],...grupos().map(g=>[g.p,g.p])].map(([v,t])=>'<option value="'+esc(v)+'"'+(flt.painel===v?' selected':'')+'>'+esc(t)+'</option>').join('')+'</select></label>';
+  const pn=[['','Todos'],...grupos().map(g=>[g.p,g.p])],sig=JSON.stringify(pn),bx=$('dFil');
+  if(bx.dataset.sig!==sig){bx.innerHTML=pn.map(([v,t])=>'<button type="button" data-pn="'+esc(v)+'">'+esc(t)+'</button>').join('');bx.dataset.sig=sig}
+  bx.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.pn===flt.painel));
   const {rows,validos,fora}=dashData();
   const med=rows.filter(r=>r.occ!=null),aci=med.filter(r=>r.occ>1),falta=rows.filter(r=>!r.n&&!r.off),comOp=rows.filter(r=>!r.off);
   const o=med.map(r=>r.occ).sort((a,b)=>a-b),h=o.length>>1,mdn=o.length?(o.length%2?o[h]:(o[h-1]+o[h])/2):null;
@@ -943,6 +952,7 @@ function renderDash(){
 }
 document.addEventListener('click',e=>{
   const t=e.target.closest('[data-view]');if(t&&t.closest('#tabs')){setView(t.dataset.view);return}
+  const pb=e.target.closest('[data-pn]');if(pb){flt.painel=pb.dataset.pn;renderViews();return}
   const pt=e.target.closest('[data-pt]');if(pt){planTab=pt.dataset.pt;renderPlan();return}
   const o=e.target.closest('[data-open]');if(o&&view!=='crono'){st.cur=o.dataset.open;saveLocal();setView('crono')}
 });
